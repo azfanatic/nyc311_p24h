@@ -1,0 +1,25 @@
+{
+  "modelo": "regresion_logistica",
+  "hiperparametros": "{\"C\": 10, \"class_weight\": null}",
+  "roc_auc_validacion_media": 0.9330752834401652,
+  "metricas_prueba": {
+    "roc_auc": 0.9393449230687948,
+    "average_precision": 0.9560871029808902,
+    "f1_macro": 0.8614745851941799,
+    "balanced_accuracy": 0.8683826041805156,
+    "accuracy": 0.8624002605438854,
+    "precision": 0.9247208931419457,
+    "recall": 0.8263968072976055,
+    "f1": 0.87279843444227
+  },
+  "matriz_confusion_[[TN,FP],[FN,TP]]": [
+    [
+      2397,
+      236
+    ],
+    [
+      609,
+      2899
+    ]
+  ]
+}

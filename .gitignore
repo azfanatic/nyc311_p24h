@@ -1,0 +1,20 @@
+# Datos descargados (se regeneran con train.py)
+data/*.json
+data/*.tmp
+
+# Corridas de prueba con datos sintéticos
+results_prueba/
+
+# MLflow
+mlruns/
+mlflow.db
+mlartifacts/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# macOS
+.DS_Store

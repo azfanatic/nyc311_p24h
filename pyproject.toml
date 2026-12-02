@@ -1,0 +1,20 @@
+[project]
+name = "nyc311-p24h"
+version = "0.1.0"
+description = "NYC 311: predicción de si una solicitud se cierra en menos de 24 h (validación temporal)"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.26",
+    "pandas>=2.2",
+    "scikit-learn>=1.6.1",
+    "matplotlib>=3.9",
+    "requests>=2.32",
+]
+
+[project.optional-dependencies]
+mlflow = ["mlflow>=3.0,<4"]
+dev = ["pytest>=8"]
+
+[tool.uv]
+package = false
