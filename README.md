@@ -33,7 +33,13 @@ P_24h = 0  si duración ≥ 24 h      (cierre lento)
 Resumen de los datos de esta corrida:
 
 <!-- BEGIN:data_summary -->
-_(se llena al ejecutar `python train.py --update-readme`)_
+- **filas_descargadas**: 34812
+- **sin_closed_date**: 273
+- **duracion_<=_150s_o_negativa**: 631
+- **filas_usadas**: 33908
+- **primera_solicitud**: 2025-01-01 00:00:17
+- **ultima_solicitud**: 2025-01-31 23:59:00
+- **proporcion_P_24h_1**: 0.566
 <!-- END:data_summary -->
 
 ## 2. Dependencias y cómo reproducir
@@ -86,7 +92,12 @@ Solicitudes ordenadas por `created_date`; todos los cortes caen en **fronteras d
 | Entrenamiento final | Misma ventana de 14 días, terminando 1 día antes de la prueba | Se reentrena con el protocolo que se validó. |
 
 <!-- BEGIN:folds -->
-_(se llena al ejecutar `python train.py --update-readme`)_
+| Corte | Entrenamiento | n_train | %P24h train | Hueco | Evaluación | n_eval | %P24h eval | Filas en hueco | Sin etiqueta al corte (sin hueco) |
+|---|---|---|---|---|---|---|---|---|---|
+| Corte 1 | 2025-01-01 → 2025-01-14 | 17464 | 61.3 | 2025-01-15 | 2025-01-16 → 2025-01-18 | 2692 | 54.1 | 976 | 625 |
+| Corte 2 | 2025-01-04 → 2025-01-17 | 16848 | 59.4 | 2025-01-18 | 2025-01-19 → 2025-01-21 | 3035 | 44.6 | 761 | 402 |
+| Corte 3 | 2025-01-07 → 2025-01-20 | 15473 | 57.3 | 2025-01-21 | 2025-01-22 → 2025-01-24 | 3600 | 46.4 | 1361 | 1011 |
+| Final (prueba) | 2025-01-10 → 2025-01-23 | 15024 | 54.0 | 2025-01-24 | 2025-01-25 → 2025-01-31 | 6141 | 57.1 | 1194 | 842 |
 <!-- END:folds -->
 
 `%P24h` es el porcentaje de solicitudes con `P_24h = 1`. Las dos últimas columnas se
@@ -177,7 +188,15 @@ elección; el modelo elegido se evalúa **una sola vez** en él.
 ### 7.1 Mejor configuración de cada modelo, por corte
 
 <!-- BEGIN:model_comparison -->
-_(se llena al ejecutar `python train.py --update-readme`)_
+| Modelo | Configuración | roc_auc corte 1 | roc_auc corte 2 | roc_auc corte 3 | roc_auc media ± std | f1_macro (media) | balanced_accuracy (media) | precision (media) | recall (media) | accuracy (media) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| regresion_logistica | `{"C": 10, "class_weight": null}` | 0.945 | 0.921 | 0.933 | 0.933 ± 0.010 | 0.878 | 0.876 | 0.928 | 0.814 | 0.880 |
+| bosque_aleatorio | `{"max_depth": null, "min_samples_leaf": 5, "n_estimators": 200}` | 0.945 | 0.919 | 0.930 | 0.931 ± 0.011 | 0.878 | 0.876 | 0.944 | 0.798 | 0.880 |
+| baseline_tipo_queja | `(sin hiperparámetros)` | 0.943 | 0.906 | 0.924 | 0.924 ± 0.015 | 0.879 | 0.877 | 0.927 | 0.817 | 0.881 |
+| svm_rbf | `{"C": 1, "gamma": "scale"}` | 0.937 | 0.907 | 0.923 | 0.922 ± 0.012 | 0.883 | 0.881 | 0.939 | 0.812 | 0.885 |
+| knn | `{"n_neighbors": 31, "weights": "uniform"}` | 0.934 | 0.908 | 0.918 | 0.920 ± 0.011 | 0.859 | 0.858 | 0.890 | 0.810 | 0.861 |
+| baseline_estratificada | `(sin hiperparámetros)` | 0.515 | 0.490 | 0.502 | 0.502 ± 0.010 | 0.497 | 0.502 | 0.486 | 0.589 | 0.501 |
+| baseline_mayoritaria | `(sin hiperparámetros)` | 0.500 | 0.500 | 0.500 | 0.500 ± 0.000 | 0.326 | 0.500 | 0.484 | 1.000 | 0.484 |
 <!-- END:model_comparison -->
 
 La std es entre los 3 cortes (poblacional). Con solo 3 cortes cortos, diferencias
@@ -186,13 +205,41 @@ pequeñas entre modelos son ruido: conviene comparar la diferencia contra esa st
 ### 7.2 Modelo elegido: todas las métricas por corte
 
 <!-- BEGIN:chosen_per_fold -->
-_(se llena al ejecutar `python train.py --update-readme`)_
+| Métrica | Corte 1 | Corte 2 | Corte 3 | Media | Std |
+|---|---|---|---|---|---|
+| roc_auc | 0.945 | 0.921 | 0.933 | 0.933 | 0.010 |
+| average_precision | 0.953 | 0.927 | 0.941 | 0.940 | 0.011 |
+| f1_macro | 0.887 | 0.868 | 0.879 | 0.878 | 0.008 |
+| balanced_accuracy | 0.889 | 0.864 | 0.876 | 0.876 | 0.010 |
+| accuracy | 0.887 | 0.872 | 0.882 | 0.880 | 0.006 |
+| precision | 0.921 | 0.916 | 0.946 | 0.928 | 0.013 |
+| recall | 0.865 | 0.786 | 0.790 | 0.814 | 0.037 |
+| f1 | 0.892 | 0.846 | 0.861 | 0.866 | 0.019 |
 <!-- END:chosen_per_fold -->
 
 ### 7.3 Resultado final en el bloque de prueba
 
 <!-- BEGIN:final_test -->
-_(se llena al ejecutar `python train.py --update-readme`)_
+**Modelo elegido:** `regresion_logistica` con `{"C": 10, "class_weight": null}`  
+**Bloque de prueba:** 6,141 solicitudes (57.1% con P_24h = 1)
+
+| Métrica | regresion_logistica | baseline_mayoritaria | baseline_tipo_queja |
+|---|---|---|---|
+| roc_auc | 0.939 | 0.500 | 0.929 |
+| average_precision | 0.956 | 0.571 | 0.946 |
+| f1_macro | 0.861 | 0.364 | 0.862 |
+| balanced_accuracy | 0.868 | 0.500 | 0.866 |
+| accuracy | 0.862 | 0.571 | 0.863 |
+| precision | 0.925 | 0.571 | 0.911 |
+| recall | 0.826 | 1.000 | 0.842 |
+| f1 | 0.873 | 0.727 | 0.875 |
+
+**Matriz de confusión** (clase positiva = se cierra en < 24 h):
+
+|  | Predicho ≥ 24 h (0) | Predicho < 24 h (1) |
+|---|---|---|
+| **Real ≥ 24 h (0)** | TN = 2397 | FP = 236 |
+| **Real < 24 h (1)** | FN = 609 | TP = 2899 |
 <!-- END:final_test -->
 
 ![Matriz de confusión](results/confusion_matrix.png)

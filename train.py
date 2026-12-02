@@ -84,15 +84,17 @@ def main(args):
     # 6. Prueba final (una sola vez) -----------------------------------------
     spec = models[chosen["modelo"]]
     model, metrics, cm, y_te, y_pred = fit_and_test(spec, chosen["params"], X, y, split.final)
-    base_spec = models["baseline_mayoritaria"]
-    _, base_metrics, _, _, _ = fit_and_test(base_spec, {}, X, y, split.final)
+    # Referencias en prueba (solo informativas; no intervienen en la elección)
+    baselines_test = {}
+    for bname in ("baseline_mayoritaria", "baseline_tipo_queja"):
+        _, baselines_test[bname], _, _, _ = fit_and_test(models[bname], {}, X, y, split.final)
 
     plot_confusion(cm, f"{chosen['modelo']} — bloque de prueba "
                        f"({split.final.val_start:%Y-%m-%d} → {split.final.val_end:%Y-%m-%d})",
                    out / "confusion_matrix.png")
     final_md = final_tables(chosen["modelo"], chosen["config"], metrics, cm,
                             n_test=len(y_te), pos_rate=float(y_te.mean()),
-                            baseline_metrics=base_metrics)
+                            baselines=baselines_test)
     (out / "final_test.md").write_text(final_md, encoding="utf-8")
     (out / "chosen_model.json").write_text(json.dumps({
         "modelo": chosen["modelo"], "hiperparametros": chosen["config"],

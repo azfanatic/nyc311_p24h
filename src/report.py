@@ -49,11 +49,11 @@ def chosen_per_fold_table(chosen: pd.Series, n_folds: int) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def final_tables(name, config, metrics, cm, n_test, pos_rate, baseline_metrics=None) -> str:
+def final_tables(name, config, metrics, cm, n_test, pos_rate, baselines=None) -> str:
     tn, fp, fn, tp = cm.ravel()
     met = {"Métrica": list(metrics), name: list(metrics.values())}
-    if baseline_metrics:
-        met["baseline_mayoritaria"] = [baseline_metrics[k] for k in metrics]
+    for bname, bmetrics in (baselines or {}).items():
+        met[bname] = [bmetrics[k] for k in metrics]
     cm_df = pd.DataFrame(
         {"Predicho ≥ 24 h (0)": [f"TN = {tn}", f"FN = {fn}"],
          "Predicho < 24 h (1)": [f"FP = {fp}", f"TP = {tp}"]},

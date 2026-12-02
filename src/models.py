@@ -12,6 +12,7 @@ from sklearn.neighbors import KNeighborsClassifier
 from sklearn.pipeline import Pipeline
 from sklearn.svm import SVC
 
+from src.baselines import CategoryRateClassifier
 from src.config import SEED
 from src.preprocessor import build_preprocessor
 
@@ -21,10 +22,11 @@ class ModelSpec:
     estimator: object
     grid: dict = field(default_factory=dict)
     is_baseline: bool = False
+    use_preprocessor: bool = True   # False: el estimador recibe el DataFrame tal cual
 
     def pipeline(self) -> Pipeline:
-        return Pipeline([("preprocessor", build_preprocessor()),
-                         ("model", self.estimator)])
+        steps = [("preprocessor", build_preprocessor())] if self.use_preprocessor else []
+        return Pipeline(steps + [("model", self.estimator)])
 
 
 def get_models(quick: bool = False) -> dict[str, ModelSpec]:
@@ -51,6 +53,10 @@ def get_models(quick: bool = False) -> dict[str, ModelSpec]:
             DummyClassifier(strategy="most_frequent"), is_baseline=True),
         "baseline_estratificada": ModelSpec(
             DummyClassifier(strategy="stratified", random_state=SEED), is_baseline=True),
+        # Solo el tipo de queja: mide cuánto de la señal está en esa variable
+        "baseline_tipo_queja": ModelSpec(
+            CategoryRateClassifier(column="complaint_type", smoothing=10.0),
+            is_baseline=True, use_preprocessor=False),
         # --- Modelos ---
         "regresion_logistica": ModelSpec(
             LogisticRegression(solver="lbfgs", max_iter=2000), lr_grid),
