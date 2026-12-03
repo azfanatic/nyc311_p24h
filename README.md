@@ -264,9 +264,14 @@ mover el umbral de decisión.
 ### 7.5 Conclusión
 
 **1.- Modelo ganador: la regresión logística (C = 10) tuvo el mejor ROC-AUC en validación (0.933 ± 0.010). Empata con el bosque aleatorio (0.931) y supera por poco a la SVM (0.922) y a KNN (0.920), pero fue igual o mejor que todos en los 3 cortes.**
+
+
 **2.- Frente a las referencias: mejora mucho al azar (AUC ≈ 0.50), pero solo +0.009 a la referencia que usa únicamente el tipo de queja (0.924). Casi toda la información está en complaint_type.**
+
 **3.- Prueba final: el ROC-AUC se mantiene (0.939). La accuracy baja de 0.880 a 0.862, y la referencia del tipo de queja baja igual, así que parece un cambio de la semana de prueba (57.1 % de cierres rápidos) y no sobreajuste del modelo.**
+
 **4.- Errores: predominan los falsos negativos (612) sobre los falsos positivos (234). Es favorable, porque el falso positivo (promesa incumplida) es el error más costoso.**
+
 **5.- Hipótesis: se cumplió la de la regresión logística. El bosque y la SVM no mejoraron con su mayor flexibilidad y KNN quedó último, como se esperaba.**
 
 ## 8. Limitaciones
