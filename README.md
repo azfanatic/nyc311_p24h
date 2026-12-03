@@ -298,7 +298,8 @@ mover el umbral de decisión.
 | KaelMendoza | 6 | 1062 | 64 | 8 |
 | Oliver | 2 | 1588 | 23 | 32 |
 
-Oliver se encargó de todo el trabajo para la comparación de modelos.
+Oliver se encargó de todo el trabajo para la comparación de modelos y la estructura del proyecto.
+
 Dante se encargó del analisis de resultados, conclusiones y creó la página web desde streamlit.
 
 
