@@ -1,6 +1,6 @@
 # NYC 311: ¿una solicitud se cerrará en menos de 24 horas?
 
-**Proyecto final · Introducción a IA y ML**\
+**Proyecto final · Introducción a IA y ML - Centro Universitario de Guadalajara **\
 **Equipo: Ceviche de coliflor**
 
   Integrante                         Usuario de GitHub
