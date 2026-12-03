@@ -252,16 +252,23 @@ El preprocesamiento se realiza dentro de un `Pipeline` y se ajusta
 | Codificación | Aplicamos `OneHotEncoder(handle_unknown="infrequent_if_exist", min_frequency=10)` para agrupar categorías poco frecuentes y manejar categorías que no aparecieron durante el entrenamiento. |
 | Escalado | Aplicamos `StandardScaler` a `hour_sin` y `hour_cos`. |
 
-Modelo	Configuraciones probadas	Ventaja esperada con estos datos	Limitación esperada
-Referencia mayoritaria (DummyClassifier)	Sin hiperparámetros	Punto de partida: siempre predice la clase más común.	No usa ninguna variable.
-Referencia estratificada	Sin hiperparámetros	Predice al azar conservando las proporciones de las clases (AUC ≈ 0.5).	No usa ninguna variable.
-Referencia por tipo de queja	Suavizado = 10 (fijo)	Tabla de tasas de cierre rápido por complaint_type; mide cuánto se logra sin ninguna otra variable.	Ignora hora, día, borough y canal; no captura interacciones.
-Regresión logística	C = 0.01, 0.1, 1, 10; class_weight = None o balanced	Esperábamos que buena parte de la señal estuviera en complaint_type, un efecto casi aditivo que un modelo lineal captura bien con muchas variables dummy; es rápida, estable e interpretable.	No modela interacciones (por ejemplo, tipo × hora × borough).
-Bosque aleatorio	200 árboles; max_depth = 8, 16 o None; min_samples_leaf = 1, 5 o 20	Captura interacciones y relaciones no lineales sin necesidad de escalar; es robusto a categorías raras.	Con muchas columnas one-hot los árboles se fragmentan; con hojas pequeñas puede sobreajustar; no extrapola si el patrón cambia con el tiempo.
-SVM (RBF)	C = 0.1, 1, 10; gamma = scale o 0.01	Frontera de decisión no lineal flexible con decenas de miles de filas.	Costo cuadrático en el número de filas y alta sensibilidad a C y gamma; no entrega probabilidades nativas (el ROC-AUC usa decision_function).
-KNN	n_neighbors = 5, 15, 31, 61; weights = uniform o distance	Sin supuestos; con variables casi todas categóricas equivale a estimar la tasa de cierre rápido por combinación de atributos.	Distancias poco informativas en espacio one-hot (muchos empates), sensible a la dimensión y lento al predecir.
+## Modelos que comparamos
 
-En total se evaluaron 31 configuraciones de modelos, además de las dos
+Probamos modelos con distintas formas de aprender patrones. Todos utilizaron el mismo
+preprocesamiento (salvo la referencia por tipo de queja, que solo usa `complaint_type`)
+y se evaluaron con los mismos tres cortes temporales.
+
+| Modelo | Configuraciones probadas | Ventaja esperada con estos datos | Limitación esperada |
+|---|---|---|---|
+| Referencia mayoritaria (`DummyClassifier`) | Sin hiperparámetros | Punto de partida: siempre predice la clase más común. | No usa ninguna variable. |
+| Referencia estratificada | Sin hiperparámetros | Predice al azar conservando las proporciones de las clases (AUC ≈ 0.5). | No usa ninguna variable. |
+| Referencia por tipo de queja | Suavizado = 10 (fijo) | Tabla de tasas de cierre rápido por `complaint_type`; mide cuánto se logra sin ninguna otra variable. | Ignora hora, día, borough y canal; no captura interacciones. |
+| Regresión logística | `C` = 0.01, 0.1, 1, 10; `class_weight` = `None` o `balanced` | Esperábamos que buena parte de la señal estuviera en `complaint_type`, un efecto casi aditivo que un modelo lineal captura bien con muchas variables *dummy*; es rápida, estable e interpretable. | No modela interacciones (por ejemplo, tipo × hora × borough). |
+| Bosque aleatorio | 200 árboles; `max_depth` = 8, 16 o `None`; `min_samples_leaf` = 1, 5 o 20 | Captura interacciones y relaciones no lineales sin necesidad de escalar; es robusto a categorías raras. | Con muchas columnas *one-hot* los árboles se fragmentan; con hojas pequeñas puede sobreajustar; no extrapola si el patrón cambia con el tiempo. |
+| SVM (RBF) | `C` = 0.1, 1, 10; `gamma` = `scale` o 0.01 | Frontera de decisión no lineal flexible con decenas de miles de filas. | Costo cuadrático en el número de filas y alta sensibilidad a `C` y `gamma`; no entrega probabilidades nativas (el ROC-AUC usa `decision_function`). |
+| KNN | `n_neighbors` = 5, 15, 31, 61; `weights` = `uniform` o `distance` | Sin supuestos; con variables casi todas categóricas equivale a estimar la tasa de cierre rápido por combinación de atributos. | Distancias poco informativas en espacio *one-hot* (muchos empates), sensible a la dimensión y lento al predecir. |
+
+En total se evaluaron 31 configuraciones de modelos, además de las tres
 referencias. Cada configuración pasó por los tres cortes de validación.
 
 ## Cómo elegimos al mejor modelo
