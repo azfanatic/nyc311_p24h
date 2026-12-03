@@ -1,6 +1,8 @@
 # NYC 311: ¿una solicitud se cerrará en menos de 24 horas?
 
-Actividad 04–05 · Introducción a IA y ML (CUGDL) · Equipo: Cevuche de coliflor
+Proyecto Final
+
+Introducción a IA y ML · Equipo: Ceviche de coliflor
 
 | Integrante | Usuario de GitHub |
 |---|---|
@@ -54,10 +56,10 @@ git clone <URL-DE-ESTE-REPOSITORIO> && cd nyc311-p24h
 uv sync                       # añade --extra mlflow si quieres MLflow
 
 # Opción B (pip)
-python -m venv .venv && source .venv/bin/activate
+python -m venv .venv && source .venv/bin/activate (.\.venv\Scripts\Activate.ps1  para psl en VSCode)
 pip install -r requirements.txt
 
-# Experimento completo (descarga los datos la primera vez)
+# Experimento completo (descargmlflow --versiona los datos la primera vez)
 python train.py --update-readme
 ```
 
@@ -194,7 +196,7 @@ elección; el modelo elegido se evalúa **una sola vez** en él.
 | bosque_aleatorio | `{"max_depth": null, "min_samples_leaf": 5, "n_estimators": 200}` | 0.945 | 0.919 | 0.930 | 0.931 ± 0.011 | 0.878 | 0.876 | 0.944 | 0.798 | 0.880 |
 | baseline_tipo_queja | `(sin hiperparámetros)` | 0.943 | 0.906 | 0.924 | 0.924 ± 0.015 | 0.879 | 0.877 | 0.927 | 0.817 | 0.881 |
 | svm_rbf | `{"C": 1, "gamma": "scale"}` | 0.937 | 0.907 | 0.923 | 0.922 ± 0.012 | 0.883 | 0.881 | 0.939 | 0.812 | 0.885 |
-| knn | `{"n_neighbors": 31, "weights": "uniform"}` | 0.934 | 0.908 | 0.918 | 0.920 ± 0.011 | 0.859 | 0.858 | 0.890 | 0.810 | 0.861 |
+| knn | `{"n_neighbors": 31, "weights": "uniform"}` | 0.934 | 0.908 | 0.918 | 0.920 ± 0.011 | 0.859 | 0.859 | 0.890 | 0.810 | 0.861 |
 | baseline_estratificada | `(sin hiperparámetros)` | 0.515 | 0.490 | 0.502 | 0.502 ± 0.010 | 0.497 | 0.502 | 0.486 | 0.589 | 0.501 |
 | baseline_mayoritaria | `(sin hiperparámetros)` | 0.500 | 0.500 | 0.500 | 0.500 ± 0.000 | 0.326 | 0.500 | 0.484 | 1.000 | 0.484 |
 <!-- END:model_comparison -->
@@ -238,8 +240,8 @@ pequeñas entre modelos son ruido: conviene comparar la diferencia contra esa st
 
 |  | Predicho ≥ 24 h (0) | Predicho < 24 h (1) |
 |---|---|---|
-| **Real ≥ 24 h (0)** | TN = 2397 | FP = 236 |
-| **Real < 24 h (1)** | FN = 609 | TP = 2899 |
+| **Real ≥ 24 h (0)** | TN = 2399 | FP = 234 |
+| **Real < 24 h (1)** | FN = 612 | TP = 2896 |
 <!-- END:final_test -->
 
 ![Matriz de confusión](results/confusion_matrix.png)
@@ -261,16 +263,23 @@ mover el umbral de decisión.
 
 ### 7.5 Conclusión
 
->  escribir después de ejecutar `train.py`, con los números de las
-> tablas 7.1–7.3. Debe responder, con cifras:
->
-> 1. ¿Qué modelo y configuración ganó en validación, y por cuánto margen frente a la
->    desviación entre cortes? ¿Los modelos son distinguibles o empatan?
-> 2. ¿Cuánto mejora sobre las referencias?
-> 3. ¿El desempeño en prueba es consistente con el de validación? Si baja, ¿por qué
->    (cambio de `%P24h`, semana distinta, sobreajuste a la selección)?
-> 4. ¿Qué tipo de error domina en la matriz de confusión y qué implica (sección 7.4)?
-> 5. ¿Se cumplieron las hipótesis de ventaja/limitación de la sección 5?
+1. Modelo ganador y margen. Entre las 31 configuraciones de los 4 modelos, la regresión logística con C = 10 y sin class_weight obtuvo el mayor ROC-AUC medio en validación: 0.933 ± 0.010. Las diferencias en la media son pequeñas: bosque aleatorio -0.002 (0.931), SVM -0.011 (0.922) y KNN -0.013 (0.920), del orden de la desviación entre cortes (0.010 a 0.015). Pero esa desviación viene sobre todo de que los cortes no son igual de difíciles (todos los modelos rinden más en el corte 1, ~0.94, que en el corte 2, ~0.91), no de ruido entre modelos. Comparando corte por corte, la logística quedó por encima de todos en los 3 cortes: del bosque por 0.0002, 0.0018 y 0.0032; de la SVM por 0.009 a 0.014; de KNN por 0.012 a 0.015. Con solo 3 cortes esto es consistencia, no una prueba estadística: la logística y el bosque son un empate técnico, y la logística supera de forma consistente, aunque por poco, a SVM y KNN. El mejor C (10) es el extremo de la rejilla, así que un C mayor podría rendir algo más.
+
+2. Mejora sobre las referencias. Frente al azar la mejora es enorme: las referencias mayoritaria y estratificada dan ROC-AUC de 0.500 y 0.502, unos 0.43 menos que la logística. Pero baseline_tipo_queja, que solo usa complaint_type, ya alcanza 0.924 en validación. La logística la supera por +0.009 (ganó en los 3 cortes: +0.003, +0.015 y +0.009) y por +0.010 en prueba (0.939 contra 0.929), con average_precision 0.956 contra 0.946. En las métricas de umbral prácticamente empatan: en validación f1_macro 0.878 contra 0.879 y accuracy 0.880 contra 0.881; en prueba f1_macro 0.861 contra 0.862, accuracy 0.862 contra 0.863 y recall 0.826 contra 0.842. Lo que sí gana la logística es precision (0.925 contra 0.911 en prueba). Por tanto, casi toda la señal está en el tipo de queja; hora, día, borough, canal y tipo de ubicación aportan una mejora real pero pequeña en el ordenamiento (AUC).
+
+3. Consistencia entre validación y prueba. El ordenamiento se sostiene o mejora: ROC-AUC 0.933 en validación y 0.939 en prueba, y average_precision de 0.940 a 0.956, por lo que no hay señal de sobreajuste a la selección. Las métricas de umbral sí bajan: accuracy de 0.880 a 0.862 y f1_macro de 0.878 a 0.861. Al descomponer, el recall sube un poco (0.814 a 0.826) y la precision se mantiene (0.928 a 0.925), pero la especificidad (2 × balanced_accuracy − recall) baja de 0.938 a 0.911, es decir, la tasa de falsos positivos pasa de ~6.2 % a 8.9 %. La referencia baseline_tipo_queja muestra la misma caída (accuracy 0.881 a 0.863, precision 0.927 a 0.911), lo que apunta a que el cambio viene del periodo y no del modelo: la prueba es una semana completa con 57.1 % de P_24h = 1, frente a 54.1, 44.6 y 46.4 % en los cortes de validación. Como el AUC no cae, el problema está en dónde queda el umbral de 0.5 con esa semana y no en la capacidad de ordenar. No se analizó qué cambió exactamente (por ejemplo, la mezcla de tipos de queja o el efecto de fin de semana), así que esta explicación es una hipótesis.
+
+4. Error dominante. En la matriz de confusión predominan los falsos negativos: FN = 612 contra FP = 234 (2.6 veces más), de 6,141 solicitudes (10.0 % contra 3.8 %). El modelo es conservador: se le escapa el 17.4 % de las solicitudes que sí cierran en < 24 h (612 de 3,508) y solo el 7.5 % de sus predicciones de "< 24 h" resulta equivocado (234 de 3,130, el complemento de la precision de 0.925). Según la sección 7.4 el falso positivo (promesa incumplida) es el error más costoso, así que el perfil es favorable: el error más frecuente es el de menor daño (falsa alarma, costo operativo). Si se priorizara aún más evitar promesas incumplidas, convendría subir el umbral a costa de más FN; bajarlo haría lo contrario.
+
+5. Hipótesis de la sección 5.
+
+Regresión logística: se cumplió la ventaja esperada (la señal está en complaint_type y un modelo lineal la capta bien) y fue la ganadora en validación. La limitación (no modela interacciones) no se hizo visible: el bosque, que sí las capta, no la superó.
+Bosque aleatorio: la ventaja esperada (interacciones y no linealidades) no se tradujo en mejora (0.931 contra 0.933). Tuvo la mayor precision (0.944) pero el menor recall (0.798) entre los modelos reales; su mejor configuración fue sin límite de profundidad y min_samples_leaf = 5.
+SVM (RBF): no superó a la logística en ROC-AUC (0.922), aunque tuvo la mayor accuracy y f1_macro medias (0.885 y 0.883), con un costo de cómputo mayor.
+KNN: quedó último entre los modelos reales (ROC-AUC 0.920, f1_macro 0.859), coherente con la limitación esperada de las distancias en espacio one-hot.
+Referencias: ambas de azar rondan 0.50 de ROC-AUC, como se esperaba, y la de tipo de queja resultó ser una referencia muy fuerte.
+
+En resumen, con estas variables el problema está dominado por el tipo de queja: un modelo más complejo no aporta mejora detectable con 3 cortes de 3 días, y la regresión logística es una elección adecuada y fácil de explicar.
 
 ## 8. Limitaciones
 

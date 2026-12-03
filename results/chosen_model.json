@@ -3,23 +3,23 @@
   "hiperparametros": "{\"C\": 10, \"class_weight\": null}",
   "roc_auc_validacion_media": 0.9330752834401652,
   "metricas_prueba": {
-    "roc_auc": 0.9393449230687948,
-    "average_precision": 0.9560871029808902,
-    "f1_macro": 0.8614745851941799,
-    "balanced_accuracy": 0.8683826041805156,
-    "accuracy": 0.8624002605438854,
-    "precision": 0.9247208931419457,
-    "recall": 0.8263968072976055,
-    "f1": 0.87279843444227
+    "roc_auc": 0.9394859928432261,
+    "average_precision": 0.9562803500787861,
+    "f1_macro": 0.861329140534632,
+    "balanced_accuracy": 0.8683348050205683,
+    "accuracy": 0.8622374206155349,
+    "precision": 0.9252396166134186,
+    "recall": 0.8255416191562144,
+    "f1": 0.8725519734859898
   },
   "matriz_confusion_[[TN,FP],[FN,TP]]": [
     [
-      2397,
-      236
+      2399,
+      234
     ],
     [
-      609,
-      2899
+      612,
+      2896
     ]
   ]
 }
