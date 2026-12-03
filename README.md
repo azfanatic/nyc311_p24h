@@ -5,7 +5,7 @@
 
   Integrante                         Usuario de GitHub
   ---------------------------------- -------------------
-  Oliver Rodriguez Pinedo            Azfanatic
+  Oliver O'Brian Rodriguez Pinedo            Azfanatic
   Dante Tlacaelel Mendoza Alcantar   KaelMendoza
 
 ------------------------------------------------------------------------
@@ -60,18 +60,28 @@ En esta ejecución obtuvimos los siguientes datos:
 
 ## Cómo ejecutar el proyecto
 
+<<<<<<< HEAD
 Se necesita Python 3.10 o una versión posterior. Las dependencias
 principales son `numpy`, `pandas`, `scikit-learn`, `matplotlib`,
 `requests` y `streamlit`. También se pueden instalar `mlflow` y `pytest`
 si se quieren utilizar esas herramientas.
 
 ### Descargar el repositorio
+=======
+Requiere Python ≥ 3.10. Dependencias: `numpy`, `pandas`, `scikit-learn`, `matplotlib`,
+`requests`, `plotly` y `streamlit` (interfaz); opcional: `mlflow`, `pytest`.
+
+```bash
+git clone https://github.com/azfanatic/nyc311_p24h.git
+cd nyc311_p24h
+>>>>>>> f0cda216422d28e17708307e1b1166794e4fd445
 
 ``` bash
 git clone https://github.com/azfanatic/nyc311_p24h.git
 cd nyc311_p24h
 ```
 
+<<<<<<< HEAD
 ### Crear y activar el entorno virtual
 
 En Windows PowerShell (por ejemplo, desde la terminal de VS Code):
@@ -91,21 +101,36 @@ source .venv/bin/activate
 Después, instala las dependencias:
 
 ``` bash
+=======
+# Opción B (pip)
+python -m venv .venv
+source .venv/bin/activate         # macOS / Linux
+.\.venv\Scripts\Activate.ps1      # Windows (PowerShell)
+>>>>>>> f0cda216422d28e17708307e1b1166794e4fd445
 pip install -r requirements.txt
 ```
 
+<<<<<<< HEAD
 ### Ejecutar el entrenamiento y el dashboard
 
 Para entrenar y evaluar los modelos:
 
 ``` bash
+=======
+# Experimento completo (descarga los datos la primera vez)
+>>>>>>> f0cda216422d28e17708307e1b1166794e4fd445
 python train.py --update-readme
 ```
 
+<<<<<<< HEAD
 Para abrir el dashboard de Streamlit:
 
 ``` bash
 streamlit run app.py
+=======
+# Interfaz (Streamlit)
+python -m streamlit run app.py
+>>>>>>> f0cda216422d28e17708307e1b1166794e4fd445
 ```
 
 El dashboard muestra los modelos evaluados, sus métricas, comparaciones
@@ -114,11 +139,15 @@ repositorio, donde se encuentra `app.py`.
 
 ### Sobre los datos y los resultados
 
+<<<<<<< HEAD
 Los datos no están incluidos en el repositorio. La primera vez,
 `train.py` los descarga desde la API y los guarda en
 `data/nyc311_enero2025.json`. En las siguientes ejecuciones utiliza ese
 archivo como caché. También se puede configurar `SOCRATA_APP_TOKEN` para
 evitar algunos límites de la API.
+=======
+Pruebas: `python tests/test_validation.py` (detecta fuga de etiquetas) y `python tests/test_baselines.py` (referencia por tipo de queja).
+>>>>>>> f0cda216422d28e17708307e1b1166794e4fd445
 
 La semilla utilizada es `SEED = 42`, definida en
 [`src/config.py`](src/config.py).
@@ -277,6 +306,7 @@ La función `check_labels_known`, que está en
 4.  Cada solicitud de entrenamiento tenga al menos 24 horas de
     antigüedad al llegar al corte.
 
+<<<<<<< HEAD
 También incluimos una prueba que introduce una fuga de información a
 propósito para comprobar que la validación la detecta. Se puede ejecutar
 con `python tests/test_validation.py`.
@@ -285,6 +315,23 @@ con `python tests/test_validation.py`.
 
 El preprocesamiento se realiza dentro de un `Pipeline` y se ajusta
 únicamente con los datos de entrenamiento de cada corte.
+=======
+Todos usan el mismo preprocesador, salvo la referencia por tipo de queja (solo usa `complaint_type`), y se evalúan con **los mismos 3 cortes**
+(`GridSearchCV` con los cortes como `cv`, `refit=False`). Rejillas completas en
+[`src/models.py`](src/models.py). Lo de "esperamos" es la hipótesis previa a ver resultados.
+
+| Modelo | Hiperparámetros probados | Ventaja esperada con estos datos | Limitación esperada |
+|---|---|---|---|
+| **Referencia mayoritaria** (`DummyClassifier`) | — | Piso mínimo: acierta lo que acierta "siempre predecir la clase más común". | No usa ninguna variable. |
+| **Referencia estratificada** | — | Predice al azar con las proporciones del entrenamiento (AUC ≈ 0.5). | Igual. |
+| **Referencia por tipo de queja** | suavizado = 10 (fijo) | Tabla de tasas de cierre rápido por `complaint_type`; mide cuánto se logra sin ninguna otra variable. | Ignora hora, día, borough y canal; no captura interacciones. |
+| **Regresión logística** | `C` ∈ {0.01, 0.1, 1, 10}; `class_weight` ∈ {None, balanced} | Esperamos que la mayor parte de la señal esté en `complaint_type` (qué tipo de queja), un efecto casi aditivo que un modelo lineal captura bien con muchas variables *dummy*. Rápida, estable e interpretable (coeficientes por tipo de queja). | No modela interacciones (p. ej. tipo × hora × borough). |
+| **Bosque aleatorio** | `n_estimators`=200; `max_depth` ∈ {8, 16, None}; `min_samples_leaf` ∈ {1, 5, 20} | Captura interacciones y no linealidades sin escalar; robusto a categorías raras. | Con muchas columnas *one-hot* los árboles se fragmentan; con hojas pequeñas sobreajusta; no extrapola si el patrón cambia en el tiempo. |
+| **SVM (RBF)** | `C` ∈ {0.1, 1, 10}; `gamma` ∈ {"scale", 0.01} | Frontera no lineal flexible con pocas decenas de miles de filas. | Costo cuadrático en *n* y muy sensible a `C`/`gamma`; no da probabilidades nativas (el AUC usa `decision_function`). |
+| **KNN** | `n_neighbors` ∈ {5, 15, 31, 61}; `weights` ∈ {uniform, distance} | Sin supuestos; con variables casi todas categóricas equivale a estimar la tasa de cierre rápido por combinación de atributos. | Distancias poco informativas en espacio *one-hot* (muchos empates), sensible a la dimensión y lento al predecir. |
+
+Total: 31 configuraciones de modelos + 3 referencias, cada una evaluada en los 3 cortes (≈ 100 ajustes).
+>>>>>>> f0cda216422d28e17708307e1b1166794e4fd445
 
   -------------------------------------------------------------------------------------------------------------
   Paso                                Qué hacemos
@@ -386,6 +433,7 @@ modelo y sus resultados promedio en los tres cortes de validación.
 
 ```{=html}
 <!-- BEGIN:model_comparison -->
+<<<<<<< HEAD
 ```
   ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
   Modelo                   Configuración                                                         ROC-AUC   ROC-AUC   ROC-AUC   ROC-AUC      F1   Balanced   Precision   Recall   Accuracy
@@ -415,6 +463,17 @@ modelo y sus resultados promedio en los tres cortes de validación.
   ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 ```{=html}
+=======
+| Modelo | Configuración | roc_auc corte 1 | roc_auc corte 2 | roc_auc corte 3 | roc_auc media ± std | f1_macro (media) | balanced_accuracy (media) | precision (media) | recall (media) | accuracy (media) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| regresion_logistica | `{"C": 10, "class_weight": null}` | 0.945 | 0.921 | 0.933 | 0.933 ± 0.010 | 0.878 | 0.876 | 0.928 | 0.814 | 0.880 |
+| bosque_aleatorio | `{"max_depth": null, "min_samples_leaf": 5, "n_estimators": 200}` | 0.945 | 0.919 | 0.930 | 0.931 ± 0.011 | 0.878 | 0.876 | 0.944 | 0.798 | 0.880 |
+| baseline_tipo_queja | `(sin hiperparámetros)` | 0.943 | 0.906 | 0.924 | 0.924 ± 0.015 | 0.879 | 0.877 | 0.927 | 0.817 | 0.881 |
+| svm_rbf | `{"C": 1, "gamma": "scale"}` | 0.937 | 0.907 | 0.923 | 0.922 ± 0.012 | 0.883 | 0.881 | 0.939 | 0.812 | 0.885 |
+| knn | `{"n_neighbors": 31, "weights": "uniform"}` | 0.934 | 0.908 | 0.918 | 0.920 ± 0.011 | 0.859 | 0.858 | 0.890 | 0.810 | 0.861 |
+| baseline_estratificada | `(sin hiperparámetros)` | 0.515 | 0.490 | 0.502 | 0.502 ± 0.010 | 0.497 | 0.502 | 0.486 | 0.589 | 0.501 |
+| baseline_mayoritaria | `(sin hiperparámetros)` | 0.500 | 0.500 | 0.500 | 0.500 ± 0.000 | 0.326 | 0.500 | 0.484 | 1.000 | 0.484 |
+>>>>>>> f0cda216422d28e17708307e1b1166794e4fd445
 <!-- END:model_comparison -->
 ```
 La regresión logística obtuvo el ROC-AUC promedio más alto, con 0.933 ±
@@ -470,6 +529,7 @@ Después de elegir el modelo con la validación, lo evaluamos con las
   Average                     0.956              0.571              0.946
   precision                                            
 
+<<<<<<< HEAD
   F1 macro                    0.861              0.364              0.862
 
   Balanced                    0.868              0.500              0.866
@@ -485,6 +545,12 @@ Después de elegir el modelo con la validación, lo evaluamos con las
   -----------------------------------------------------------------------
 
 ```{=html}
+=======
+|  | Predicho ≥ 24 h (0) | Predicho < 24 h (1) |
+|---|---|---|
+| **Real ≥ 24 h (0)** | TN = 2397 | FP = 236 |
+| **Real < 24 h (1)** | FN = 609 | TP = 2899 |
+>>>>>>> f0cda216422d28e17708307e1b1166794e4fd445
 <!-- END:final_test -->
 ```
 El ROC-AUC del modelo se mantuvo en 0.939, un resultado cercano al
@@ -539,10 +605,14 @@ embargo, la referencia que utiliza solamente el tipo de queja alcanzó
 0.924 de ROC-AUC, así que parece que `complaint_type` ya contiene buena
 parte de la señal que los modelos necesitan.
 
+<<<<<<< HEAD
 En la prueba final, la regresión logística obtuvo un ROC-AUC de 0.939.
 El resultado se mantuvo en un nivel parecido al de validación, aunque la
 accuracy bajó de 0.880 a 0.862. La referencia por tipo de queja también
 presentó un comportamiento similar en esa semana.
+=======
+**2.- Frente a las referencias: mejora mucho respecto al azar (AUC ≈ 0.50), pero solo +0.009 a la referencia que usa únicamente el tipo de queja (0.924). Casi toda la información está en complaint_type.**
+>>>>>>> f0cda216422d28e17708307e1b1166794e4fd445
 
 En cuanto a los errores, hubo 612 falsos negativos y 234 falsos
 positivos. Esto significa que el modelo fue más propenso a pronosticar
@@ -556,11 +626,16 @@ añadir más complejidad no necesariamente mejora la predicción. Aun así,
 las diferencias entre los primeros modelos son pequeñas y deben tomarse
 con cautela.
 
+<<<<<<< HEAD
 ## Limitaciones
+=======
+**5.- Hipótesis: se cumplió la de la regresión logística. El bosque y la SVM no mejoraron con su mayor flexibilidad y KNN quedó último.**
+>>>>>>> f0cda216422d28e17708307e1b1166794e4fd445
 
 Hay varios puntos que conviene tener presentes al interpretar los
 resultados:
 
+<<<<<<< HEAD
 -   **Solo usamos enero de 2025 y una muestra aproximada del 10 %.** Es
     un periodo corto y puede tener características particulares, como
     días festivos o condiciones propias del invierno. No podemos
@@ -580,6 +655,20 @@ resultados:
 -   **La validación tiene solo tres cortes.** Cada uno cubre tres días,
     por lo que las métricas pueden variar bastante entre periodos. Sería
     conveniente repetir el experimento con más meses de información.
+=======
+* **Un solo mes y muestra del 10 %.** Enero incluye Año Nuevo, el feriado del 20 de
+  enero y clima invernal; los resultados no se generalizan a otros meses.
+* **Selección del target con información futura.** Se descartan solicitudes sin
+  `closed_date` (aún abiertas al descargar, más probablemente lentas) y las de ≤ 150 s.
+  Eso hace que el `%P24h` observado sea mayor que el real y que el filtro de 150 s no se
+  pueda aplicar al predecir en vivo. Se mantuvo igual que en clase.
+* **Pocas variables.** Solo 4 categóricas y hora/día. `agency`, `descriptor` o
+  `incident_zip` también se conocen al registrar y probablemente ayudarían; incluirlas
+  exige cambiar la consulta y volver a descargar.
+* **Tres cortes de 3 días** dan una estimación ruidosa de la métrica.
+* **Óptimo en el borde de la rejilla.** La regresión logística eligió `C = 10`, el valor más alto probado; no sabemos si un `C` mayor mejoraría.
+* **Reproducibilidad entre computadoras.** Con el mismo código y semilla, dos corridas en máquinas distintas difirieron en unas pocas solicitudes de la matriz de confusión (probablemente por versiones de librerías); las métricas coinciden a tres decimales.
+>>>>>>> f0cda216422d28e17708307e1b1166794e4fd445
 
 ## Cómo nos dividimos el trabajo
 
@@ -598,6 +687,7 @@ conclusiones y el desarrollo del dashboard en Streamlit.
 
 ## Estructura del repositorio
 
+<<<<<<< HEAD
 ``` text
 train.py                  # Punto de entrada del entrenamiento
 app.py                    # Dashboard de Streamlit
@@ -614,6 +704,28 @@ scripts/                  # Datos sintéticos y tabla de contribuciones
 tests/test_validation.py  # Pruebas para detectar fugas de información
 data/                     # Datos descargados y caché
 results/                  # Tablas, métricas y gráficas generadas
+=======
+
+## 10. Estructura del repositorio
+
+```
+train.py                  # punto de entrada
+app.py                    # interfaz Streamlit (lee results/)
+src/config.py             # parámetros: API, variables, cortes, métrica principal
+src/io.py                 # descarga + caché + carga
+src/target.py             # P_24h, label_known_at y variables al registrar
+src/preprocessor.py       # imputación + codificación + escalado
+src/validation.py         # cortes temporales y verificación de etiquetas
+src/models.py             # modelos, referencias y rejillas
+src/baselines.py          # referencia por tipo de queja
+src/evaluation.py         # búsqueda en cortes, selección, prueba final
+src/report.py             # tablas y relleno del README
+src/tracking.py           # (opcional) MLflow
+scripts/                  # datos sintéticos (solo pruebas) y tabla de contribuciones
+tests/test_validation.py  # pruebas anti-fuga
+tests/test_baselines.py   # pruebas de la referencia por tipo de queja
+results/                  # salidas de train.py
+>>>>>>> f0cda216422d28e17708307e1b1166794e4fd445
 ```
 
 ## MLflow (opcional)
