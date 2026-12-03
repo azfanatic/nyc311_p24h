@@ -61,6 +61,9 @@ pip install -r requirements.txt
 
 # Experimento completo (descargmlflow --versiona los datos la primera vez)
 python train.py --update-readme
+
+# Iniciar streamlit
+streamlit run app.py
 ```
 
 **Datos.** No se versionan. `train.py` los descarga de la API (paginado, con
