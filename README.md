@@ -292,14 +292,15 @@ mover el umbral de decisión.
 
 ## 9. Contribuciones
 
-Se genera con `python scripts/contributions.py` (usa `git log`; unifica identidades con
-`.mailmap`). Pegar el resultado aquí y añadir qué hizo cada quien:
 
-| Integrante | Commits | Contribución sustantiva (código / validación / análisis / documentación) |
-|---|---:|---|
-| TODO | TODO | TODO |
-| TODO | TODO | TODO |
-| TODO | TODO | TODO |
+| Integrante | Commits | Líneas + | Líneas − | Archivos tocados |                                                  
+|---|---:|---:|---:|---:|
+| KaelMendoza | 6 | 1062 | 64 | 8 |
+| Oliver | 2 | 1588 | 23 | 32 |
+
+Oliver se encargó de todo el trabajo para la comparación de modelos.
+Dante se encargó del analisis de resultados, conclusiones y creó la página web desde streamlit.
+
 
 ## 10. Estructura del repositorio
 
