@@ -1,749 +1,522 @@
 # NYC 311: ¿una solicitud se cerrará en menos de 24 horas?
 
-**Proyecto final · Introducción a IA y ML - Centro Universitario de Guadalajara **\
-**Equipo: Ceviche de coliflor**
+## Proyecto Final
 
-  Integrante                         Usuario de GitHub
-  ---------------------------------- -------------------
-  Oliver O'Brian Rodriguez Pinedo            Azfanatic
-  Dante Tlacaelel Mendoza Alcantar   KaelMendoza
+**Introducción a IA y ML · Equipo: Ceviche de coliflor**
 
-------------------------------------------------------------------------
+| Integrante | Usuario de GitHub |
+|---|---|
+| Oliver Rodriguez Pinedo | Azfanatic |
+| Dante Tlacaelel Mendoza Alcantar | KaelMendoza |
 
-## ¿De qué trata el proyecto?
+---
 
-En este proyecto buscamos responder una pregunta concreta: **cuando una
-persona registra una solicitud al servicio 311 de Nueva York, ¿podemos
-anticipar si se cerrará en menos de 24 horas?**
+## 1. ¿De qué trata el proyecto?
 
-Para intentarlo, comparamos distintos modelos de clasificación. La idea
-fue usar únicamente información que ya está disponible al momento de
-registrar la solicitud, sin apoyarnos en datos que aparecen después,
-como la fecha de cierre.
+En este proyecto buscamos responder una pregunta: ¿es posible saber, desde el momento en que alguien registra una solicitud al servicio 311 de Nueva York, si esta se resolverá en menos de 24 horas?
 
-Los datos vienen de [NYC 311 Service
-Requests](https://data.cityofnewyork.us/resource/erm2-nwe9.json), la API
-de NYC Open Data. Trabajamos con solicitudes creadas durante enero de
-2025 y usamos una muestra aproximada del 10 % (`unique_key like '%0'`).
-La consulta que utilizamos está en [`src/config.py`](src/config.py).
+Para intentar responderla, trabajamos con diferentes modelos de clasificación y comparamos sus resultados para identificar cuál ofrece las mejores predicciones.
 
-Las columnas descargadas fueron: `unique_key`, `created_date`,
-`closed_date`, `complaint_type`, `borough`, `open_data_channel_type` y
-`location_type`.
+Los datos se obtuvieron de **[NYC 311 Service Requests](https://data.cityofnewyork.us/resource/erm2-nwe9.json)**, mediante la API de NYC Open Data. Trabajamos con solicitudes registradas durante enero de 2025 y utilizamos aproximadamente el 10 % de los registros, siguiendo el mismo criterio que en el tema 05 (`unique_key like '%0'`).
 
-### Cómo definimos el objetivo
+Las columnas descargadas fueron: `unique_key`, `created_date`, `closed_date`, `complaint_type`, `borough`, `open_data_channel_type` y `location_type`. La consulta completa se encuentra en [`src/config.py`](src/config.py).
 
-La variable que queremos predecir se llama `P_24h`. Se calcula a partir
-del tiempo que pasa entre la creación y el cierre de una solicitud:
+### ¿Cómo definimos lo que queremos predecir?
 
--   Si se cierra en menos de 24 horas, `P_24h = 1` (cierre rápido).
--   Si tarda 24 horas o más, `P_24h = 0` (cierre lento).
--   Se excluyen los registros que todavía no tienen fecha de cierre y
-    aquellos cuya duración es de 150 segundos o menos, o negativa.
+La variable objetivo es `P_24h`, que indica si una solicitud se cerró antes de cumplir 24 horas desde su registro.
 
-Esta definición es la misma que usamos en clase y está implementada en
-[`src/target.py`](src/target.py).
+Para construirla calculamos la diferencia entre `closed_date` y `created_date`:
 
-En esta ejecución obtuvimos los siguientes datos:
+```text
+duración = closed_date - created_date
 
-```{=html}
-<!-- BEGIN:data_summary -->
+Se descartan:
+- Solicitudes sin closed_date (siguen abiertas).
+- Solicitudes con duración menor o igual a 150 segundos.
+
+P_24h = 1  si la duración es menor a 24 horas.
+P_24h = 0  si la duración es igual o mayor a 24 horas.
 ```
--   **Filas descargadas:** 34,812
--   **Sin `closed_date`:** 273
--   **Duración de 150 segundos o menos, o negativa:** 631
--   **Filas utilizadas:** 33,908
--   **Primera solicitud:** 2025-01-01 00:00:17
--   **Última solicitud:** 2025-01-31 23:59:00
--   **Proporción de solicitudes con `P_24h = 1`:** 56.6 %
-    `<!-- END:data_summary -->`{=html}
 
-## Cómo ejecutar el proyecto
+Esta definición es la misma que utilizamos en clase y está implementada en [`src/target.py`](src/target.py).
 
-<<<<<<< HEAD
-Se necesita Python 3.10 o una versión posterior. Las dependencias
-principales son `numpy`, `pandas`, `scikit-learn`, `matplotlib`,
-`requests` y `streamlit`. También se pueden instalar `mlflow` y `pytest`
-si se quieren utilizar esas herramientas.
+Después de aplicar estos filtros, obtuvimos los siguientes datos:
 
-### Descargar el repositorio
-=======
-Requiere Python ≥ 3.10. Dependencias: `numpy`, `pandas`, `scikit-learn`, `matplotlib`,
-`requests`, `plotly` y `streamlit` (interfaz); opcional: `mlflow`, `pytest`.
+<!-- BEGIN:data_summary -->
+- **filas_descargadas**: 34812
+- **sin_closed_date**: 273
+- **duracion_<=_150s_o_negativa**: 631
+- **filas_usadas**: 33908
+- **primera_solicitud**: 2025-01-01 00:00:17
+- **ultima_solicitud**: 2025-01-31 23:59:00
+- **proporcion_P_24h_1**: 0.566
+<!-- END:data_summary -->
+
+Esto significa que aproximadamente el 56.6 % de las solicitudes utilizadas en el proyecto se cerraron en menos de 24 horas.
+
+---
+
+## 2. Cómo ejecutar el proyecto
+
+Para reproducir los experimentos se necesita Python 3.10 o superior.
+
+Las dependencias principales son `numpy`, `pandas`, `scikit-learn`, `matplotlib` y `requests`. También utilizamos Streamlit y Plotly para mostrar los resultados en un dashboard interactivo.
+
+Primero, hay que clonar el repositorio:
 
 ```bash
-git clone https://github.com/azfanatic/nyc311_p24h.git
-cd nyc311_p24h
->>>>>>> f0cda216422d28e17708307e1b1166794e4fd445
-
-``` bash
-git clone https://github.com/azfanatic/nyc311_p24h.git
-cd nyc311_p24h
+git clone <URL-DE-ESTE-REPOSITORIO>
+cd nyc311-p24h
 ```
 
-<<<<<<< HEAD
-### Crear y activar el entorno virtual
+Después se puede preparar el entorno de dos maneras.
 
-En Windows PowerShell (por ejemplo, desde la terminal de VS Code):
+**Opción A: utilizando uv (como vimos en clase)**
 
-``` powershell
+```bash
+uv sync
+```
+
+Si se quiere utilizar MLflow, se puede agregar la opción `--extra mlflow`.
+
+**Opción B: utilizando pip**
+
+En Windows (PowerShell):
+
+```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 ```
 
-En macOS o Linux:
+En Linux o macOS:
 
-``` bash
+```bash
 python -m venv .venv
 source .venv/bin/activate
 ```
 
-Después, instala las dependencias:
+Instalamos las dependencias:
 
-``` bash
-=======
-# Opción B (pip)
-python -m venv .venv
-source .venv/bin/activate         # macOS / Linux
-.\.venv\Scripts\Activate.ps1      # Windows (PowerShell)
->>>>>>> f0cda216422d28e17708307e1b1166794e4fd445
+```bash
 pip install -r requirements.txt
 ```
 
-<<<<<<< HEAD
-### Ejecutar el entrenamiento y el dashboard
+Para ejecutar el entrenamiento y generar los resultados:
 
-Para entrenar y evaluar los modelos:
-
-``` bash
-=======
-# Experimento completo (descarga los datos la primera vez)
->>>>>>> f0cda216422d28e17708307e1b1166794e4fd445
+```bash
 python train.py --update-readme
 ```
 
-<<<<<<< HEAD
-Para abrir el dashboard de Streamlit:
+Y para iniciar el dashboard:
 
-``` bash
-streamlit run app.py
-=======
-# Interfaz (Streamlit)
+```bash
 python -m streamlit run app.py
->>>>>>> f0cda216422d28e17708307e1b1166794e4fd445
 ```
 
-El dashboard muestra los modelos evaluados, sus métricas, comparaciones
-y gráficas. Para ejecutarlo, hay que estar en la carpeta raíz del
-repositorio, donde se encuentra `app.py`.
+### Sobre los datos y el entrenamiento
 
-### Sobre los datos y los resultados
+Los datos no están incluidos en el repositorio. La primera vez que se ejecuta `train.py`, el programa los descarga directamente de la API de NYC Open Data y los guarda en `data/nyc311_enero2025.json`.
 
-<<<<<<< HEAD
-Los datos no están incluidos en el repositorio. La primera vez,
-`train.py` los descarga desde la API y los guarda en
-`data/nyc311_enero2025.json`. En las siguientes ejecuciones utiliza ese
-archivo como caché. También se puede configurar `SOCRATA_APP_TOKEN` para
-evitar algunos límites de la API.
-=======
-Pruebas: `python tests/test_validation.py` (detecta fuga de etiquetas) y `python tests/test_baselines.py` (referencia por tipo de queja).
->>>>>>> f0cda216422d28e17708307e1b1166794e4fd445
+En las siguientes ejecuciones se utiliza ese archivo como caché, por lo que no es necesario descargar todo nuevamente. También se puede configurar `SOCRATA_APP_TOKEN` para evitar algunas limitaciones de la API.
 
-La semilla utilizada es `SEED = 42`, definida en
-[`src/config.py`](src/config.py).
+Utilizamos una semilla fija (`SEED = 42`), definida en `src/config.py`, para mantener la reproducibilidad de los experimentos.
 
-Algunas opciones disponibles para `train.py` son:
+Algunas opciones adicionales de `train.py` son:
 
--   `--quick`: utiliza rejillas de búsqueda más pequeñas; sirve para
-    comprobar que el proyecto funciona, no para tomar los resultados
-    como evaluación definitiva.
--   `--mlflow`: registra el experimento en MLflow.
--   `--update-readme`: actualiza las tablas de resultados dentro de este
-    README.
--   `--n-jobs N`: indica cuántos procesos utilizar.
--   `--cache RUTA`: cambia la ubicación de la caché de datos.
--   `--results-dir RUTA`: cambia la carpeta donde se guardan los
-    resultados.
+- `--quick`: utiliza rejillas de hiperparámetros más pequeñas para hacer pruebas rápidas.
+- `--mlflow`: activa el registro de experimentos.
+- `--update-readme`: actualiza las tablas de resultados dentro de este README.
+- `--n-jobs N`: establece el número de procesos utilizados.
+- `--cache RUTA`: permite indicar otra ubicación para los datos.
+- `--results-dir RUTA`: permite cambiar la carpeta donde se guardan los resultados.
 
-Los archivos generados se guardan en `results/`. Entre ellos están las
-tablas en formato Markdown y CSV, `grid_results.csv`,
-`confusion_matrix.png` y `chosen_model.json`.
+Los resultados se almacenan en `results/`. Ahí se generan las tablas en formato CSV y Markdown, los resultados de todas las configuraciones probadas, la matriz de confusión y la información del modelo seleccionado.
 
-Para ejecutar las pruebas de validación:
+También incluimos una prueba para comprobar que la validación no tenga fugas de información:
 
-``` bash
+```bash
 python tests/test_validation.py
 ```
 
-## Cómo organizamos la evaluación
+---
 
-Como los datos tienen fechas, no usamos una división aleatoria
-tradicional. Ordenamos las solicitudes por `created_date` y construimos
-los cortes respetando el orden del tiempo. Así evitamos entrenar con
-información del futuro para evaluar solicitudes anteriores.
+## 3. Cómo organizamos la validación
 
-La evaluación tiene dos partes:
+Uno de los puntos importantes del proyecto fue evitar que los modelos aprendieran utilizando información que todavía no estaría disponible al momento de hacer una predicción.
 
-1.  **Validación:** usamos tres cortes temporales para comparar los
-    modelos y elegir la mejor configuración.
-2.  **Prueba final:** reservamos los últimos siete días de enero. Este
-    bloque no participa en la selección; se utiliza una sola vez para
-    revisar cómo se comporta el modelo elegido con datos que no
-    intervienen en el entrenamiento ni en la comparación.
+Por eso, en lugar de dividir los datos aleatoriamente, ordenamos las solicitudes por fecha de creación y realizamos una validación temporal. De esta manera, siempre entrenamos con solicitudes anteriores y evaluamos con solicitudes posteriores.
 
-La configuración de los cortes fue la siguiente:
+La prueba final se dejó separada desde el principio: utilizamos los últimos siete días de enero y no los usamos para elegir los modelos.
 
-  -----------------------------------------------------------------------
-  Parámetro               Valor                   Motivo
-  ----------------------- ----------------------- -----------------------
-  Bloque de prueba        Últimos 7 días          Incluye una semana
-                                                  completa y se mantiene
-                                                  separado hasta la
-                                                  evaluación final.
+El esquema general fue el siguiente:
 
-  Método                  `TimeSeriesSplit` con   Se aplica sobre días
-                          `n_splits=3`,           completos para que los
-                          `test_size=3`, `gap=1`  periodos tengan una
-                          y `max_train_size=14`   duración real y
-                                                  comparable.
+```text
+|<---------------- desarrollo -------------------->|<-- prueba final -->|
 
-  Entrenamiento           14 días                 Se utiliza una ventana
-                                                  deslizante del mismo
-                                                  tamaño en los tres
-                                                  cortes.
+Corte 1: [ entrenamiento 14 d ][gap 1 d][validación 3 d]
+Corte 2: [ entrenamiento 14 d ][gap 1 d][validación 3 d]
+Corte 3: [ entrenamiento 14 d ][gap 1 d][validación 3 d]
 
-  Validación              3 días por corte        Permite comparar tres
-                                                  periodos dentro del
-                                                  mes.
+                                                    [ últimos 7 días ]
+```
 
-  Hueco (`gap`)           1 día                   Evita entrenar con
-                                                  solicitudes cuya
-                                                  etiqueta todavía no se
-                                                  conocería al momento de
-                                                  hacer la predicción.
-  -----------------------------------------------------------------------
+Para realizar esta división utilizamos `TimeSeriesSplit` de scikit-learn, aplicado sobre los días y no directamente sobre las filas.
 
-Los periodos resultantes fueron:
+| Parámetro | Valor | Motivo |
+|---|---|---|
+| Prueba final | Últimos 7 días | Incluye una semana completa y permite evaluar el modelo con datos que no participaron en su selección. |
+| Número de cortes | 3 | Permite comparar los modelos en diferentes periodos. |
+| Entrenamiento | 14 días | Utilizamos ventanas del mismo tamaño para que los cortes sean comparables. |
+| Validación | 3 días | Permite evaluar cada configuración en periodos posteriores al entrenamiento. |
+| Gap | 1 día (24 horas) | Evita utilizar solicitudes cuya etiqueta todavía no se conoce. |
 
-```{=html}
+La ventana de entrenamiento es deslizante, es decir, va avanzando conforme cambia el periodo evaluado. Esto también evita depender demasiado de los primeros días de enero, que podrían tener un comportamiento diferente al resto del mes.
+
+Los periodos y cantidades obtenidos fueron los siguientes:
+
 <!-- BEGIN:folds -->
-```
-  --------------------------------------------------------------------------------------------------------
-  Corte    Entrenamiento     n_train \% P24h Hueco        Evaluación     n_eval \% P24h   Filas        Sin
-                                       train                                       eval      en   etiqueta
-                                                                                          hueco   al corte
-                                                                                                      (sin
-                                                                                                    hueco)
-  -------- --------------- --------- ------- ------------ ------------ -------- ------- ------- ----------
-  Corte 1  2025-01-01 →       17,464    61.3 2025-01-15   2025-01-16 →    2,692    54.1     976        625
-           2025-01-14                                     2025-01-18                            
-
-  Corte 2  2025-01-04 →       16,848    59.4 2025-01-18   2025-01-19 →    3,035    44.6     761        402
-           2025-01-17                                     2025-01-21                            
-
-  Corte 3  2025-01-07 →       15,473    57.3 2025-01-21   2025-01-22 →    3,600    46.4   1,361      1,011
-           2025-01-20                                     2025-01-24                            
-
-  Prueba   2025-01-10 →       15,024    54.0 2025-01-24   2025-01-25 →    6,141    57.1   1,194        842
-  final    2025-01-23                                     2025-01-31                            
-  --------------------------------------------------------------------------------------------------------
-
-```{=html}
+| Corte | Entrenamiento | n_train | %P24h train | Hueco | Evaluación | n_eval | %P24h eval | Filas en hueco | Sin etiqueta al corte (sin hueco) |
+|---|---|---|---|---|---|---|---|---|---|
+| Corte 1 | 2025-01-01 → 2025-01-14 | 17464 | 61.3 | 2025-01-15 | 2025-01-16 → 2025-01-18 | 2692 | 54.1 | 976 | 625 |
+| Corte 2 | 2025-01-04 → 2025-01-17 | 16848 | 59.4 | 2025-01-18 | 2025-01-19 → 2025-01-21 | 3035 | 44.6 | 761 | 402 |
+| Corte 3 | 2025-01-07 → 2025-01-20 | 15473 | 57.3 | 2025-01-21 | 2025-01-22 → 2025-01-24 | 3600 | 46.4 | 1361 | 1011 |
+| Final (prueba) | 2025-01-10 → 2025-01-23 | 15024 | 54.0 | 2025-01-24 | 2025-01-25 → 2025-01-31 | 6141 | 57.1 | 1194 | 842 |
 <!-- END:folds -->
+
+`%P24h` representa el porcentaje de solicitudes con `P_24h = 1`.
+
+---
+
+## 4. Evitar que el modelo utilice información del futuro
+
+Otro aspecto que tuvimos que cuidar fue seleccionar correctamente las variables que utiliza cada modelo.
+
+Nuestro objetivo es predecir el tiempo de cierre cuando se registra una solicitud. Por lo tanto, no tendría sentido utilizar datos que solamente conocemos después de que el problema ya fue atendido.
+
+Las variables que sí utilizamos son:
+
+- `complaint_type`
+- `borough`
+- `open_data_channel_type`
+- `location_type`
+- Hora de creación, representada mediante seno y coseno.
+- Día de la semana.
+
+Por otro lado, dejamos fuera variables como `closed_date`, `status`, `resolution_description` y `resolution_action_updated_date`, ya que contienen información posterior al registro. También excluimos `due_date`, porque no podemos garantizar en qué momento se asigna.
+
+### ¿Cómo sabemos cuándo una etiqueta ya está disponible?
+
+Este fue un detalle importante para construir correctamente los cortes temporales.
+
+Si una solicitud se cierra antes de 24 horas, conocemos su etiqueta en el momento de su cierre. Si no se cierra durante ese periodo, sabemos que pertenece a la clase lenta cuando cumple las 24 horas y continúa abierta.
+
+Por eso calculamos:
+
+```python
+label_known_at = min(closed_date, created_date + 24h)
 ```
-`% P24h` representa el porcentaje de solicitudes con `P_24h = 1`. Las
-últimas dos columnas ayudan a revisar qué sucede con las solicitudes que
-todavía no tendrían una etiqueta conocida al momento del corte.
 
-## Qué información usamos
+Una solicitud solamente puede utilizarse para entrenar si su etiqueta ya era conocida al momento de realizar el corte.
 
-Una parte importante del trabajo fue cuidar que los modelos no
-recibieran información que, en una situación real, todavía no estaría
-disponible.
+Aquí es donde entra el hueco de 24 horas. Si entrenáramos con solicitudes demasiado recientes, solamente tendríamos etiquetas de aquellas que ya consiguieron cerrarse, lo que introduciría un sesgo hacia los cierres rápidos.
 
-Por eso utilizamos únicamente:
+Para evitarlo, verificamos que todas las solicitudes utilizadas para entrenar tuvieran su etiqueta disponible antes del corte.
 
--   `complaint_type`
--   `borough`
--   `open_data_channel_type`
--   `location_type`
--   La hora de creación, representada mediante seno y coseno.
--   El día de la semana, derivado de `created_date`.
+Esta comprobación se encuentra en [`src/validation.py`](src/validation.py), mediante la función `check_labels_known`.
 
-No utilizamos `closed_date`, porque de ella sale la variable que
-queremos predecir. Tampoco usamos `status`, `resolution_description` ni
-`resolution_action_updated_date`, ya que son datos que aparecen después
-de registrar la solicitud. Dejamos fuera `due_date` porque no podemos
-asegurar en qué momento se asigna.
+La función comprueba que:
 
-### Cómo evitamos entrenar con etiquetas que todavía no se conocen
+1. Los datos de entrenamiento y validación no compartan registros.
+2. Todas las solicitudes de entrenamiento sean anteriores al corte.
+3. Todas tengan una etiqueta conocida antes del corte.
+4. Cada solicitud de entrenamiento tenga al menos 24 horas de antigüedad.
 
-La etiqueta de una solicitud no siempre se conoce inmediatamente:
-
--   Si se cierra antes de cumplir 24 horas, se conoce cuando ocurre el
-    cierre.
--   Si sigue abierta al cumplir las 24 horas, en ese momento ya sabemos
-    que pertenece a la clase de cierre lento.
-
-Por eso calculamos
-`label_known_at = min(closed_date, created_date + 24 h)`. Para entrenar
-en cada corte, solo permitimos solicitudes cuya etiqueta ya se conocía
-en ese momento.
-
-El hueco de 24 horas es importante. Si entrenáramos hasta el mismo
-instante en que comienza la validación, algunas solicitudes todavía no
-tendrían etiqueta. Las que sí la tendrían serían, principalmente, las
-que ya cerraron rápido, lo que introduciría un sesgo en el
-entrenamiento.
-
-La función `check_labels_known`, que está en
-[`src/validation.py`](src/validation.py), comprueba que:
-
-1.  Las filas de entrenamiento y validación no se repitan.
-2.  Todas las filas de entrenamiento sean anteriores al corte.
-3.  La etiqueta de cada fila de entrenamiento ya se conozca en ese
-    corte.
-4.  Cada solicitud de entrenamiento tenga al menos 24 horas de
-    antigüedad al llegar al corte.
-
-<<<<<<< HEAD
-También incluimos una prueba que introduce una fuga de información a
-propósito para comprobar que la validación la detecta. Se puede ejecutar
-con `python tests/test_validation.py`.
+Además, incluimos una prueba que introduce intencionalmente una fuga de información para comprobar que el sistema sea capaz de detectarla.
 
 ### Preprocesamiento
 
-El preprocesamiento se realiza dentro de un `Pipeline` y se ajusta
-únicamente con los datos de entrenamiento de cada corte.
-=======
-Todos usan el mismo preprocesador, salvo la referencia por tipo de queja (solo usa `complaint_type`), y se evalúan con **los mismos 3 cortes**
-(`GridSearchCV` con los cortes como `cv`, `refit=False`). Rejillas completas en
-[`src/models.py`](src/models.py). Lo de "esperamos" es la hipótesis previa a ver resultados.
+El preprocesamiento también se realiza dentro de un `Pipeline`, de manera que cada transformación se ajusta únicamente con los datos de entrenamiento de cada corte.
 
-| Modelo | Hiperparámetros probados | Ventaja esperada con estos datos | Limitación esperada |
-|---|---|---|---|
-| **Referencia mayoritaria** (`DummyClassifier`) | — | Piso mínimo: acierta lo que acierta "siempre predecir la clase más común". | No usa ninguna variable. |
-| **Referencia estratificada** | — | Predice al azar con las proporciones del entrenamiento (AUC ≈ 0.5). | Igual. |
-| **Referencia por tipo de queja** | suavizado = 10 (fijo) | Tabla de tasas de cierre rápido por `complaint_type`; mide cuánto se logra sin ninguna otra variable. | Ignora hora, día, borough y canal; no captura interacciones. |
-| **Regresión logística** | `C` ∈ {0.01, 0.1, 1, 10}; `class_weight` ∈ {None, balanced} | Esperamos que la mayor parte de la señal esté en `complaint_type` (qué tipo de queja), un efecto casi aditivo que un modelo lineal captura bien con muchas variables *dummy*. Rápida, estable e interpretable (coeficientes por tipo de queja). | No modela interacciones (p. ej. tipo × hora × borough). |
-| **Bosque aleatorio** | `n_estimators`=200; `max_depth` ∈ {8, 16, None}; `min_samples_leaf` ∈ {1, 5, 20} | Captura interacciones y no linealidades sin escalar; robusto a categorías raras. | Con muchas columnas *one-hot* los árboles se fragmentan; con hojas pequeñas sobreajusta; no extrapola si el patrón cambia en el tiempo. |
-| **SVM (RBF)** | `C` ∈ {0.1, 1, 10}; `gamma` ∈ {"scale", 0.01} | Frontera no lineal flexible con pocas decenas de miles de filas. | Costo cuadrático en *n* y muy sensible a `C`/`gamma`; no da probabilidades nativas (el AUC usa `decision_function`). |
-| **KNN** | `n_neighbors` ∈ {5, 15, 31, 61}; `weights` ∈ {uniform, distance} | Sin supuestos; con variables casi todas categóricas equivale a estimar la tasa de cierre rápido por combinación de atributos. | Distancias poco informativas en espacio *one-hot* (muchos empates), sensible a la dimensión y lento al predecir. |
+| Paso | Qué utilizamos | Por qué |
+|---|---|---|
+| Imputación numérica | Mediana | Las variables numéricas provienen de `created_date`, que siempre está disponible. |
+| Imputación categórica | `"sin_dato"` | Permite manejar registros sin información en alguna categoría. |
+| Codificación | `OneHotEncoder` | Convierte las variables categóricas en columnas numéricas y agrupa categorías poco frecuentes. |
+| Escalado | `StandardScaler` | Se utiliza en `hour_sin` y `hour_cos` para mantener una escala comparable. |
 
-Total: 31 configuraciones de modelos + 3 referencias, cada una evaluada en los 3 cortes (≈ 100 ajustes).
->>>>>>> f0cda216422d28e17708307e1b1166794e4fd445
+También cambiamos la forma de representar la hora. En lugar de utilizar directamente valores de 0 a 23, utilizamos seno y coseno. Así, las 23:00 y las 00:00 quedan representadas como horas cercanas, algo que no sucede si utilizamos el número de hora directamente.
 
-  -------------------------------------------------------------------------------------------------------------
-  Paso                                Qué hacemos
-  ----------------------------------- -------------------------------------------------------------------------
-  Imputación numérica                 Utilizamos la mediana. Las variables numéricas se derivan de
-                                      `created_date`, que siempre está presente, así que no necesitamos un
-                                      método más complejo.
+---
 
-  Imputación categórica               Sustituimos los valores faltantes por `"sin_dato"`.
+## 5. Modelos que probamos
 
-  Codificación                        Aplicamos
-                                      `OneHotEncoder(handle_unknown="infrequent_if_exist", min_frequency=10)`
-                                      para agrupar categorías poco frecuentes y manejar categorías que no
-                                      aparecieron durante el entrenamiento.
+Probamos diferentes modelos para comparar su comportamiento con las mismas variables y el mismo preprocesamiento.
 
-  Escalado                            Aplicamos `StandardScaler` a `hour_sin` y `hour_cos`.
-  -------------------------------------------------------------------------------------------------------------
+También incluimos tres referencias (*baselines*) para tener una idea de qué tan buenos son realmente los resultados obtenidos.
 
-## Modelos que comparamos
+| Modelo | Qué buscamos con él | Qué limitaciones esperábamos |
+|---|---|---|
+| Baseline mayoritaria | Tener una referencia sencilla: predecir siempre la clase más frecuente. | No aprende de ninguna variable. |
+| Baseline estratificada | Generar predicciones aleatorias respetando la proporción de clases. | No utiliza información de las solicitudes. |
+| Regresión logística | Comprobar si la mayor parte de la información puede aprovecharse con un modelo lineal. Es rápido y permite interpretar sus coeficientes. | Puede tener dificultades para representar relaciones complejas entre variables. |
+| Bosque aleatorio | Identificar relaciones no lineales e interacciones entre variables. | Puede sobreajustarse y trabajar con muchas columnas *one-hot* puede dificultar su aprendizaje. |
+| SVM (RBF) | Probar una frontera de clasificación no lineal. | Es sensible a sus hiperparámetros y puede tener un costo computacional elevado. |
+| KNN | Comparar con un método basado en la similitud entre solicitudes. | Las distancias pueden ser poco representativas cuando hay muchas variables categóricas. |
 
-Probamos modelos con distintas formas de aprender patrones. Todos
-utilizaron el mismo preprocesamiento y se evaluaron con los mismos tres
-cortes temporales.
+Para cada modelo probamos diferentes hiperparámetros:
 
-  -----------------------------------------------------------------------
-  Modelo                  Configuraciones         Qué queríamos observar
-                          probadas                
-  ----------------------- ----------------------- -----------------------
-  Referencia mayoritaria  Sin hiperparámetros     Sirve como punto de
-  (`DummyClassifier`)                             partida: siempre
-                                                  predice la clase más
-                                                  común.
+- **Regresión logística:** `C` = 0.01, 0.1, 1 y 10; con y sin `class_weight="balanced"`.
+- **Bosque aleatorio:** 200 árboles, diferentes profundidades y tamaños mínimos de hoja.
+- **SVM:** diferentes valores de `C` y `gamma`.
+- **KNN:** 5, 15, 31 y 61 vecinos, utilizando pesos uniformes o por distancia.
 
-  Referencia              Sin hiperparámetros     Permite comparar contra
-  estratificada                                   una predicción
-                                                  aleatoria que conserva
-                                                  las proporciones de las
-                                                  clases.
+En total evaluamos 31 configuraciones de modelos, además de las dos referencias, utilizando los mismos tres cortes temporales.
 
-  Regresión logística     `C` = 0.01, 0.1, 1, 10; Queríamos comprobar si
-                          `class_weight` = `None` buena parte de la
-                          o `balanced`            información podía
-                                                  aprovecharse con un
-                                                  modelo lineal,
-                                                  especialmente porque
-                                                  `complaint_type` podía
-                                                  tener bastante peso.
+La implementación de los modelos y sus rejillas se encuentra en [`src/models.py`](src/models.py).
 
-  Bosque aleatorio        200 árboles;            Buscábamos capturar
-                          `max_depth` = 8, 16 o   relaciones e
-                          `None`;                 interacciones que un
-                          `min_samples_leaf` = 1, modelo lineal quizá no
-                          5 o 20                  detectaría.
+---
 
-  SVM (RBF)               `C` = 0.1, 1, 10;       Probamos una frontera
-                          `gamma` = `scale` o     de decisión no lineal,
-                          0.01                    aunque sabíamos que
-                                                  podía tener un costo
-                                                  computacional mayor.
+## 6. Cómo comparamos los resultados
 
-  KNN                     `n_neighbors` = 5, 15,  Queríamos ver si las
-                          31, 61; `weights` =     solicitudes con
-                          `uniform` o `distance`  características
-                                                  parecidas tendían a
-                                                  tener tiempos de cierre
-                                                  similares.
-  -----------------------------------------------------------------------
+Antes de revisar los resultados definimos que nuestra métrica principal sería **ROC-AUC**.
 
-En total se evaluaron 31 configuraciones de modelos, además de las dos
-referencias. Cada configuración pasó por los tres cortes de validación.
+Elegimos esta métrica porque permite evaluar qué tan bien un modelo distingue entre las solicitudes que se cerrarán rápido y las que tardarán más, sin depender de un umbral específico de clasificación.
 
-## Cómo elegimos al mejor modelo
+También nos pareció adecuada porque la proporción de cierres rápidos cambia entre los diferentes periodos de validación. En estas condiciones, utilizar únicamente *accuracy* podría dar una impresión incompleta del rendimiento.
 
-Definimos **ROC-AUC** como la métrica principal antes de comparar los
-resultados. Utilizamos su promedio en los tres cortes y, en caso de
-empate, consideramos la desviación entre ellos.
+Además de ROC-AUC, revisamos otras métricas para entender mejor el comportamiento de cada modelo:
 
-Elegimos esta métrica porque permite evaluar qué tan bien ordena el
-modelo las solicitudes de acuerdo con su probabilidad de pertenecer a
-una clase, sin depender de un único umbral de decisión. Además, sirve
-como referencia para comparar contra modelos aleatorios, cuyo resultado
-suele estar cerca de 0.5.
+- **F1 macro:** permite evaluar el equilibrio entre ambas clases.
+- **Balanced accuracy:** considera el rendimiento en las dos clases.
+- **Precision:** indica qué proporción de las predicciones positivas fueron correctas.
+- **Recall:** indica cuántos de los cierres rápidos reales consiguió identificar.
+- **Accuracy:** representa la proporción total de predicciones correctas.
+- **Average precision:** complementa el análisis de la clasificación positiva.
 
-También revisamos `f1_macro`, `balanced_accuracy`, `precision`,
-`recall`, `accuracy` y `average_precision`. Estas métricas nos ayudan a
-entender otros aspectos del rendimiento, pero no fueron el criterio
-principal para elegir al ganador.
+Para elegir al ganador utilizamos el promedio de ROC-AUC de los tres cortes. En caso de resultados muy cercanos, también revisamos la desviación estándar entre ellos.
 
-La prueba final se mantuvo separada durante la selección. Primero
-elegimos el modelo con los resultados de validación y después lo
-evaluamos una sola vez con los últimos siete días.
+La prueba final se mantuvo separada durante todo este proceso. Una vez seleccionado el modelo, lo evaluamos una sola vez con los últimos siete días de enero.
 
-## Resultados
+---
 
-### Comparación de los modelos
+## 7. Resultados obtenidos
 
-La siguiente tabla muestra la mejor configuración encontrada para cada
-modelo y sus resultados promedio en los tres cortes de validación.
+### 7.1. Comparación de los modelos
 
-```{=html}
+Después de probar las diferentes configuraciones, estos fueron los mejores resultados de cada modelo:
+
 <!-- BEGIN:model_comparison -->
-<<<<<<< HEAD
-```
-  ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-  Modelo                   Configuración                                                         ROC-AUC   ROC-AUC   ROC-AUC   ROC-AUC      F1   Balanced   Precision   Recall   Accuracy
-                                                                                                 corte 1   corte 2   corte 3   media ±   macro   accuracy                      
-                                                                                                                                   std                                         
-  ------------------------ ------------------------------------------------------------------- --------- --------- --------- --------- ------- ---------- ----------- -------- ----------
-  regresion_logistica      `{"C": 10, "class_weight": null}`                                       0.945     0.921     0.933   0.933 ±   0.878      0.876       0.928    0.814      0.880
-                                                                                                                                 0.010                                         
-
-  bosque_aleatorio         `{"max_depth": null, "min_samples_leaf": 5, "n_estimators": 200}`       0.945     0.919     0.930   0.931 ±   0.878      0.876       0.944    0.798      0.880
-                                                                                                                                 0.011                                         
-
-  baseline_tipo_queja      `(sin hiperparámetros)`                                                 0.943     0.906     0.924   0.924 ±   0.879      0.877       0.927    0.817      0.881
-                                                                                                                                 0.015                                         
-
-  svm_rbf                  `{"C": 1, "gamma": "scale"}`                                            0.937     0.907     0.923   0.922 ±   0.883      0.881       0.939    0.812      0.885
-                                                                                                                                 0.012                                         
-
-  knn                      `{"n_neighbors": 31, "weights": "uniform"}`                             0.934     0.908     0.918   0.920 ±   0.859      0.859       0.890    0.810      0.861
-                                                                                                                                 0.011                                         
-
-  baseline_estratificada   `(sin hiperparámetros)`                                                 0.515     0.490     0.502   0.502 ±   0.497      0.502       0.486    0.589      0.501
-                                                                                                                                 0.010                                         
-
-  baseline_mayoritaria     `(sin hiperparámetros)`                                                 0.500     0.500     0.500   0.500 ±   0.326      0.500       0.484    1.000      0.484
-                                                                                                                                 0.000                                         
-  ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-
-```{=html}
-=======
 | Modelo | Configuración | roc_auc corte 1 | roc_auc corte 2 | roc_auc corte 3 | roc_auc media ± std | f1_macro (media) | balanced_accuracy (media) | precision (media) | recall (media) | accuracy (media) |
 |---|---|---|---|---|---|---|---|---|---|---|
 | regresion_logistica | `{"C": 10, "class_weight": null}` | 0.945 | 0.921 | 0.933 | 0.933 ± 0.010 | 0.878 | 0.876 | 0.928 | 0.814 | 0.880 |
 | bosque_aleatorio | `{"max_depth": null, "min_samples_leaf": 5, "n_estimators": 200}` | 0.945 | 0.919 | 0.930 | 0.931 ± 0.011 | 0.878 | 0.876 | 0.944 | 0.798 | 0.880 |
 | baseline_tipo_queja | `(sin hiperparámetros)` | 0.943 | 0.906 | 0.924 | 0.924 ± 0.015 | 0.879 | 0.877 | 0.927 | 0.817 | 0.881 |
 | svm_rbf | `{"C": 1, "gamma": "scale"}` | 0.937 | 0.907 | 0.923 | 0.922 ± 0.012 | 0.883 | 0.881 | 0.939 | 0.812 | 0.885 |
-| knn | `{"n_neighbors": 31, "weights": "uniform"}` | 0.934 | 0.908 | 0.918 | 0.920 ± 0.011 | 0.859 | 0.858 | 0.890 | 0.810 | 0.861 |
+| knn | `{"n_neighbors": 31, "weights": "uniform"}` | 0.934 | 0.908 | 0.918 | 0.920 ± 0.011 | 0.859 | 0.859 | 0.890 | 0.810 | 0.861 |
 | baseline_estratificada | `(sin hiperparámetros)` | 0.515 | 0.490 | 0.502 | 0.502 ± 0.010 | 0.497 | 0.502 | 0.486 | 0.589 | 0.501 |
 | baseline_mayoritaria | `(sin hiperparámetros)` | 0.500 | 0.500 | 0.500 | 0.500 ± 0.000 | 0.326 | 0.500 | 0.484 | 1.000 | 0.484 |
->>>>>>> f0cda216422d28e17708307e1b1166794e4fd445
 <!-- END:model_comparison -->
-```
-La regresión logística obtuvo el ROC-AUC promedio más alto, con 0.933 ±
-0.010. El bosque aleatorio quedó muy cerca, con 0.931 ± 0.011. La
-diferencia es pequeña, así que no conviene interpretarla como una
-ventaja enorme, especialmente porque solo contamos con tres cortes de
-validación.
 
-También destaca que la referencia basada únicamente en el tipo de queja
-consiguió un ROC-AUC de 0.924. Esto sugiere que `complaint_type`
-concentra buena parte de la información útil para esta predicción.
+Los resultados muestran que la regresión logística obtuvo el mejor ROC-AUC promedio, aunque el bosque aleatorio quedó bastante cerca.
 
-### Resultados del modelo elegido en validación
+Algo que nos llamó la atención fue que modelos más complejos, como SVM y KNN, no consiguieron superar a la regresión logística.
 
-El modelo seleccionado fue la regresión logística con `C = 10` y
-`class_weight = None`. Estos son sus resultados en cada corte:
+También destaca el resultado del baseline que utiliza únicamente el tipo de queja. Su rendimiento es bastante cercano al de los modelos entrenados con todas las variables, lo que nos da una pista sobre la importancia de `complaint_type` para este problema.
 
-```{=html}
+Hay que tener en cuenta que solamente utilizamos tres cortes de validación, por lo que las pequeñas diferencias entre modelos no necesariamente representan una ventaja significativa.
+
+### 7.2. Resultados de la regresión logística en validación
+
+El modelo seleccionado fue la regresión logística con `C = 10` y `class_weight = null`.
+
+Estos fueron sus resultados en cada corte:
+
 <!-- BEGIN:chosen_per_fold -->
-```
-  Métrica               Corte 1   Corte 2   Corte 3   Media   Desviación estándar
-  ------------------- --------- --------- --------- ------- ---------------------
-  ROC-AUC                 0.945     0.921     0.933   0.933                 0.010
-  Average precision       0.953     0.927     0.941   0.940                 0.011
-  F1 macro                0.887     0.868     0.879   0.878                 0.008
-  Balanced accuracy       0.889     0.864     0.876   0.876                 0.010
-  Accuracy                0.887     0.872     0.882   0.880                 0.006
-  Precision               0.921     0.916     0.946   0.928                 0.013
-  Recall                  0.865     0.786     0.790   0.814                 0.037
-  F1                      0.892     0.846     0.861   0.866                 0.019
-
-```{=html}
+| Métrica | Corte 1 | Corte 2 | Corte 3 | Media | Std |
+|---|---|---|---|---|---|
+| roc_auc | 0.945 | 0.921 | 0.933 | 0.933 | 0.010 |
+| average_precision | 0.953 | 0.927 | 0.941 | 0.940 | 0.011 |
+| f1_macro | 0.887 | 0.868 | 0.879 | 0.878 | 0.008 |
+| balanced_accuracy | 0.889 | 0.864 | 0.876 | 0.876 | 0.010 |
+| accuracy | 0.887 | 0.872 | 0.882 | 0.880 | 0.006 |
+| precision | 0.921 | 0.916 | 0.946 | 0.928 | 0.013 |
+| recall | 0.865 | 0.786 | 0.790 | 0.814 | 0.037 |
+| f1 | 0.892 | 0.846 | 0.861 | 0.866 | 0.019 |
 <!-- END:chosen_per_fold -->
-```
-### Prueba final
 
-Después de elegir el modelo con la validación, lo evaluamos con las
-6,141 solicitudes de los últimos siete días de enero. En ese bloque, el
-57.1 % correspondía a cierres en menos de 24 horas.
+Los resultados se mantienen relativamente estables entre los tres periodos, aunque el recall presenta una variación mayor. Esto indica que el modelo no identifica la misma proporción de cierres rápidos en todos los cortes.
 
-```{=html}
+### 7.3. Evaluación final
+
+Una vez seleccionado el modelo, realizamos la evaluación con los últimos siete días de enero, que no habían participado en la selección.
+
 <!-- BEGIN:final_test -->
-```
-**Modelo elegido:** `regresion_logistica` (`C = 10`,
-`class_weight = None`)
+**Modelo elegido:** `regresion_logistica` con `{"C": 10, "class_weight": null}`  
+**Bloque de prueba:** 6,141 solicitudes (57.1% con P_24h = 1)
 
-  -----------------------------------------------------------------------
-  Métrica                 Regresión         Referencia     Referencia por
-                          logística        mayoritaria      tipo de queja
-  -------------- ------------------ ------------------ ------------------
-  ROC-AUC                     0.939              0.500              0.929
+| Métrica | regresion_logistica | baseline_mayoritaria | baseline_tipo_queja |
+|---|---|---|---|
+| roc_auc | 0.939 | 0.500 | 0.929 |
+| average_precision | 0.956 | 0.571 | 0.946 |
+| f1_macro | 0.861 | 0.364 | 0.862 |
+| balanced_accuracy | 0.868 | 0.500 | 0.866 |
+| accuracy | 0.862 | 0.571 | 0.863 |
+| precision | 0.925 | 0.571 | 0.911 |
+| recall | 0.826 | 1.000 | 0.842 |
+| f1 | 0.873 | 0.727 | 0.875 |
 
-  Average                     0.956              0.571              0.946
-  precision                                            
+**Matriz de confusión** (clase positiva = se cierra en menos de 24 horas):
 
-<<<<<<< HEAD
-  F1 macro                    0.861              0.364              0.862
-
-  Balanced                    0.868              0.500              0.866
-  accuracy                                             
-
-  Accuracy                    0.862              0.571              0.863
-
-  Precision                   0.925              0.571              0.911
-
-  Recall                      0.826              1.000              0.842
-
-  F1                          0.873              0.727              0.875
-  -----------------------------------------------------------------------
-
-```{=html}
-=======
 |  | Predicho ≥ 24 h (0) | Predicho < 24 h (1) |
 |---|---|---|
-| **Real ≥ 24 h (0)** | TN = 2397 | FP = 236 |
-| **Real < 24 h (1)** | FN = 609 | TP = 2899 |
->>>>>>> f0cda216422d28e17708307e1b1166794e4fd445
+| **Real ≥ 24 h (0)** | TN = 2399 | FP = 234 |
+| **Real < 24 h (1)** | FN = 612 | TP = 2896 |
 <!-- END:final_test -->
-```
-El ROC-AUC del modelo se mantuvo en 0.939, un resultado cercano al
-obtenido durante la validación. La accuracy fue de 0.862, algo menor que
-el 0.880 de validación. La referencia por tipo de queja también tuvo una
-accuracy similar (0.863), por lo que el cambio parece estar relacionado
-con las características de esa semana y no necesariamente con un
-sobreajuste.
-
-### Matriz de confusión
-
-La matriz corresponde al modelo elegido. La clase positiva (`1`)
-representa las solicitudes que se cerraron en menos de 24 horas.
 
 ![Matriz de confusión](results/confusion_matrix.png)
 
-                                  Predicho: 24 h o más (0)   Predicho: menos de 24 h (1)
-  ----------------------------- -------------------------- -----------------------------
-  **Real: 24 h o más (0)**                      TN = 2,399                      FP = 234
-  **Real: menos de 24 h (1)**                     FN = 612                    TP = 2,896
+El ROC-AUC pasó de 0.933 en validación a 0.939 en la prueba final, por lo que el modelo mantuvo un comportamiento similar en los datos que no había visto.
 
-En este problema, los errores no tienen exactamente la misma
-consecuencia:
+La accuracy sí bajó de 0.880 a 0.862, pero también cambió la proporción de solicitudes que cerraron en menos de 24 horas. Por eso es importante no interpretar esta diferencia de manera aislada.
 
--   **Verdadero positivo (TP):** el modelo predijo un cierre rápido y la
-    solicitud sí se cerró en menos de 24 horas.
--   **Verdadero negativo (TN):** predijo un cierre de 24 horas o más y
-    eso fue lo que ocurrió.
--   **Falso positivo (FP):** predijo que la solicitud se cerraría
-    rápido, pero tardó 24 horas o más. Es el error que consideramos más
-    delicado, porque puede generar una expectativa que no se cumple.
--   **Falso negativo (FN):** predijo que tardaría 24 horas o más, pero
-    la solicitud se cerró antes. Puede generar una alerta innecesaria,
-    aunque no implica una promesa de rapidez incumplida.
+### 7.4. ¿Qué significan los errores?
 
-Por eso también prestamos atención a la precisión (`precision`): cuando
-el modelo predice un cierre rápido, nos interesa saber con qué
-frecuencia acierta. Si este modelo se utilizara en un escenario real, el
-umbral de decisión podría ajustarse según el costo que la organización
-asigne a cada tipo de error.
+La matriz de confusión nos ayuda a entender qué tipo de equivocaciones comete el modelo.
 
-## Qué concluimos
+En nuestro problema, la clase positiva significa que una solicitud se cerrará en menos de 24 horas.
 
-La regresión logística fue el modelo ganador según el criterio que
-definimos: obtuvo el ROC-AUC promedio más alto en validación, con 0.933
-± 0.010. El bosque aleatorio quedó muy cerca, con 0.931, mientras que la
-SVM obtuvo 0.922 y KNN 0.920.
+| Resultado | Qué ocurrió | Consecuencia |
+|---|---|---|
+| TP | Predijo un cierre rápido y efectivamente ocurrió. | La predicción fue correcta. |
+| TN | Predijo un cierre de 24 horas o más y efectivamente tardó ese tiempo. | Se puede anticipar una posible demora. |
+| FP | Predijo un cierre rápido, pero la solicitud tardó 24 horas o más. | Se genera una expectativa de respuesta rápida que no se cumple. |
+| FN | Predijo un cierre lento, pero la solicitud sí se resolvió rápidamente. | Se anticipa una demora que finalmente no ocurrió. |
 
-La diferencia frente a los modelos más complejos fue pequeña. En cambio,
-la mejora respecto a las referencias aleatorias fue considerable. Sin
-embargo, la referencia que utiliza solamente el tipo de queja alcanzó
-0.924 de ROC-AUC, así que parece que `complaint_type` ya contiene buena
-parte de la señal que los modelos necesitan.
+En nuestros resultados obtuvimos 234 falsos positivos y 612 falsos negativos.
 
-<<<<<<< HEAD
-En la prueba final, la regresión logística obtuvo un ROC-AUC de 0.939.
-El resultado se mantuvo en un nivel parecido al de validación, aunque la
-accuracy bajó de 0.880 a 0.862. La referencia por tipo de queja también
-presentó un comportamiento similar en esa semana.
-=======
-**2.- Frente a las referencias: mejora mucho respecto al azar (AUC ≈ 0.50), pero solo +0.009 a la referencia que usa únicamente el tipo de queja (0.924). Casi toda la información está en complaint_type.**
->>>>>>> f0cda216422d28e17708307e1b1166794e4fd445
+Esto significa que el modelo se equivocó más veces al anticipar una demora que al prometer un cierre rápido que no ocurrió.
 
-En cuanto a los errores, hubo 612 falsos negativos y 234 falsos
-positivos. Esto significa que el modelo fue más propenso a pronosticar
-una demora cuando la solicitud terminó cerrándose rápido que a prometer
-un cierre rápido que después no ocurrió. Para el planteamiento de
-nuestro problema, ese comportamiento es preferible.
+Para nosotros, esto es relevante porque consideramos que los falsos positivos pueden tener una consecuencia más negativa para el ciudadano: generar una expectativa de resolución que finalmente no se cumple.
 
-En general, los resultados apoyan nuestra hipótesis inicial: una parte
-importante de la información se puede capturar con un modelo lineal y
-añadir más complejidad no necesariamente mejora la predicción. Aun así,
-las diferencias entre los primeros modelos son pequeñas y deben tomarse
-con cautela.
+Por eso también prestamos atención a la *precision*. En este caso fue de 0.925, lo que significa que, de todas las solicitudes que el modelo clasificó como cierres rápidos, aproximadamente el 92.5 % realmente se cerraron antes de las 24 horas.
 
-<<<<<<< HEAD
-## Limitaciones
-=======
-**5.- Hipótesis: se cumplió la de la regresión logística. El bosque y la SVM no mejoraron con su mayor flexibilidad y KNN quedó último.**
->>>>>>> f0cda216422d28e17708307e1b1166794e4fd445
+---
 
-Hay varios puntos que conviene tener presentes al interpretar los
-resultados:
+## 8. Conclusiones
 
-<<<<<<< HEAD
--   **Solo usamos enero de 2025 y una muestra aproximada del 10 %.** Es
-    un periodo corto y puede tener características particulares, como
-    días festivos o condiciones propias del invierno. No podemos
-    asegurar que los resultados se mantengan igual durante otros meses.
--   **El target depende de información futura.** Para construirlo
-    descartamos solicitudes que todavía no tenían `closed_date` al
-    descargar los datos y también las que duraron 150 segundos o menos.
-    Esto puede hacer que la proporción observada de cierres rápidos sea
-    mayor que la real. Además, el filtro de duración no se puede aplicar
-    de la misma forma al momento de hacer una predicción en vivo.
--   **Usamos pocas variables.** Trabajamos con cuatro variables
-    categóricas y características derivadas de la fecha. Otras variables
-    que también están disponibles al registrar una solicitud, como
-    `agency`, `descriptor` o `incident_zip`, podrían aportar información
-    adicional. Para incluirlas habría que modificar la consulta y volver
-    a descargar los datos.
--   **La validación tiene solo tres cortes.** Cada uno cubre tres días,
-    por lo que las métricas pueden variar bastante entre periodos. Sería
-    conveniente repetir el experimento con más meses de información.
-=======
-* **Un solo mes y muestra del 10 %.** Enero incluye Año Nuevo, el feriado del 20 de
-  enero y clima invernal; los resultados no se generalizan a otros meses.
-* **Selección del target con información futura.** Se descartan solicitudes sin
-  `closed_date` (aún abiertas al descargar, más probablemente lentas) y las de ≤ 150 s.
-  Eso hace que el `%P24h` observado sea mayor que el real y que el filtro de 150 s no se
-  pueda aplicar al predecir en vivo. Se mantuvo igual que en clase.
-* **Pocas variables.** Solo 4 categóricas y hora/día. `agency`, `descriptor` o
-  `incident_zip` también se conocen al registrar y probablemente ayudarían; incluirlas
-  exige cambiar la consulta y volver a descargar.
-* **Tres cortes de 3 días** dan una estimación ruidosa de la métrica.
-* **Óptimo en el borde de la rejilla.** La regresión logística eligió `C = 10`, el valor más alto probado; no sabemos si un `C` mayor mejoraría.
-* **Reproducibilidad entre computadoras.** Con el mismo código y semilla, dos corridas en máquinas distintas difirieron en unas pocas solicitudes de la matriz de confusión (probablemente por versiones de librerías); las métricas coinciden a tres decimales.
->>>>>>> f0cda216422d28e17708307e1b1166794e4fd445
+Después de realizar los experimentos, podemos destacar varios puntos:
 
-## Cómo nos dividimos el trabajo
+**1. La regresión logística fue nuestra mejor opción.**
 
-  -------------------------------------------------------------------------
-  Integrante           Commits         Líneas         Líneas       Archivos
-                                     añadidas     eliminadas    modificados
-  ------------- -------------- -------------- -------------- --------------
-  KaelMendoza                6          1,062             64              8
+Obtuvo el mayor ROC-AUC promedio en validación, con 0.933 ± 0.010. El bosque aleatorio quedó muy cerca, con 0.931, pero no consiguió superarla. La diferencia tampoco es demasiado grande, así que no podemos afirmar que exista una ventaja contundente.
 
-  Oliver                     2          1,588             23             32
-  -------------------------------------------------------------------------
+**2. El tipo de queja tiene mucha importancia.**
 
-Oliver trabajó en la comparación de modelos y en la estructura general
-del proyecto. Dante se encargó del análisis de resultados, las
-conclusiones y el desarrollo del dashboard en Streamlit.
+Uno de los resultados más interesantes fue que el baseline que utiliza únicamente `complaint_type` alcanzó un ROC-AUC de 0.924. Esto indica que gran parte de la información necesaria para distinguir entre cierres rápidos y lentos ya se encuentra en el tipo de solicitud.
 
-## Estructura del repositorio
+**3. El modelo mantuvo buenos resultados en la prueba final.**
 
-<<<<<<< HEAD
-``` text
-train.py                  # Punto de entrada del entrenamiento
+En los últimos siete días de enero obtuvo un ROC-AUC de 0.939. Aunque la accuracy bajó un poco respecto a la validación, el rendimiento general se mantuvo. La referencia basada en el tipo de queja también presentó un comportamiento parecido.
+
+**4. Los errores no tienen las mismas consecuencias.**
+
+Obtuvimos más falsos negativos que falsos positivos: 612 frente a 234. Esto significa que el modelo tiende a anticipar algunas demoras que finalmente no ocurren. Consideramos que es preferible a generar demasiadas expectativas de cierre rápido que después no se cumplen.
+
+**5. Los modelos más complejos no necesariamente dieron mejores resultados.**
+
+Nuestra hipótesis inicial era que los modelos capaces de identificar relaciones más complejas podrían obtener mejores resultados. Sin embargo, la regresión logística consiguió superar ligeramente al bosque aleatorio y a la SVM, mientras que KNN quedó por debajo. Esto nos mostró que aumentar la complejidad del modelo no garantiza una mejora en las predicciones.
+
+En general, los resultados fueron buenos para el alcance de este proyecto, aunque todavía hay aspectos que se podrían mejorar, especialmente la cantidad de variables utilizadas y la disponibilidad de datos de otros periodos.
+
+---
+
+## 9. Limitaciones y cosas que mejoraríamos
+
+Aunque los resultados fueron buenos, hay varios aspectos que debemos considerar antes de pensar en utilizar este modelo en un escenario real.
+
+- **Solo utilizamos enero de 2025.** Es un periodo bastante limitado y puede tener características particulares por Año Nuevo, el feriado del 20 de enero y las condiciones del invierno. No sabemos si el modelo se comportaría igual durante otros meses.
+
+- **Trabajamos con una muestra del 10 %.** Además, descartamos las solicitudes que todavía no tenían `closed_date` y aquellas cuya duración era menor o igual a 150 segundos. Esto puede favorecer la proporción observada de cierres rápidos y limita lo que podemos afirmar sobre las solicitudes que siguen abiertas.
+
+- **Utilizamos pocas variables.** Nos limitamos a cuatro variables categóricas y la información de fecha. Otras columnas disponibles al registrar una solicitud, como `agency`, `descriptor` o `incident_zip`, podrían aportar información adicional.
+
+- **La validación tiene solamente tres cortes.** Aunque utilizamos una estrategia temporal para evitar fugas de información, contar con más periodos permitiría tener una evaluación más sólida y entender mejor cómo cambian los resultados con el tiempo.
+
+Estos puntos serían nuestra principal referencia para continuar mejorando el proyecto.
+
+---
+
+## 10. Contribuciones del equipo
+
+El proyecto se desarrolló entre los dos integrantes, con diferentes responsabilidades durante su implementación.
+
+| Integrante | Commits | Líneas + | Líneas − | Archivos tocados |
+|---|---:|---:|---:|---:|
+| KaelMendoza | 6 | 1062 | 64 | 8 |
+| Oliver | 2 | 1588 | 23 | 32 |
+
+**Oliver Rodriguez Pinedo:** se encargó principalmente de la comparación de modelos, la implementación de los experimentos y la estructura general del proyecto.
+
+**Dante Tlacaelel Mendoza Alcantar:** trabajó en el análisis de los resultados, las conclusiones y el desarrollo del dashboard web utilizando Streamlit.
+
+---
+
+## 11. Organización del repositorio
+
+Esta es la estructura principal que utilizamos para organizar el proyecto:
+
+```text
+train.py                  # Ejecución del entrenamiento
+src/config.py             # Parámetros y configuración
+src/io.py                 # Descarga y carga de datos
+src/target.py             # Construcción de P_24h y variables
+src/preprocessor.py       # Preprocesamiento de los datos
+src/validation.py         # Validación temporal y control de fugas
+src/models.py             # Modelos y configuraciones
+src/evaluation.py         # Evaluación y selección de modelos
+src/report.py             # Generación de tablas y actualización del README
+src/tracking.py           # Registro de experimentos con MLflow
+scripts/                  # Scripts auxiliares
+tests/test_validation.py  # Pruebas de validación
+results/                  # Resultados de los experimentos
+data/                     # Datos descargados
 app.py                    # Dashboard de Streamlit
-src/config.py             # Parámetros de la API, variables y evaluación
-src/io.py                 # Descarga, caché y lectura de datos
-src/target.py             # Construcción de P_24h y variables disponibles al registrar
-src/preprocessor.py       # Imputación, codificación y escalado
-src/validation.py         # Cortes temporales y revisión de etiquetas
-src/models.py             # Modelos y rejillas de hiperparámetros
-src/evaluation.py         # Búsqueda, selección y prueba final
-src/report.py             # Tablas de resultados y actualización del README
-src/tracking.py           # Integración opcional con MLflow
-scripts/                  # Datos sintéticos y tabla de contribuciones
-tests/test_validation.py  # Pruebas para detectar fugas de información
-data/                     # Datos descargados y caché
-results/                  # Tablas, métricas y gráficas generadas
-=======
-
-## 10. Estructura del repositorio
-
-```
-train.py                  # punto de entrada
-app.py                    # interfaz Streamlit (lee results/)
-src/config.py             # parámetros: API, variables, cortes, métrica principal
-src/io.py                 # descarga + caché + carga
-src/target.py             # P_24h, label_known_at y variables al registrar
-src/preprocessor.py       # imputación + codificación + escalado
-src/validation.py         # cortes temporales y verificación de etiquetas
-src/models.py             # modelos, referencias y rejillas
-src/baselines.py          # referencia por tipo de queja
-src/evaluation.py         # búsqueda en cortes, selección, prueba final
-src/report.py             # tablas y relleno del README
-src/tracking.py           # (opcional) MLflow
-scripts/                  # datos sintéticos (solo pruebas) y tabla de contribuciones
-tests/test_validation.py  # pruebas anti-fuga
-tests/test_baselines.py   # pruebas de la referencia por tipo de queja
-results/                  # salidas de train.py
->>>>>>> f0cda216422d28e17708307e1b1166794e4fd445
 ```
 
-## MLflow (opcional)
+---
 
-También dejamos la posibilidad de registrar los experimentos con MLflow.
-Para utilizarlo, instala la dependencia y ejecuta:
+## 12. Registro de experimentos con MLflow (opcional)
 
-``` bash
+También dejamos la posibilidad de utilizar MLflow para registrar y consultar los experimentos realizados.
+
+Para activarlo, primero instalamos la dependencia:
+
+```bash
+uv sync --extra mlflow
+```
+
+O, si utilizamos pip:
+
+```bash
 pip install "mlflow>=3.0,<4"
+```
+
+Después ejecutamos:
+
+```bash
 python train.py --mlflow
+```
+
+Para consultar los experimentos desde la interfaz de MLflow:
+
+```bash
 mlflow ui --backend-store-uri sqlite:///mlflow.db
 ```
 
-Los comandos se ejecutan desde la raíz del repositorio. MLflow utiliza
-SQLite para guardar el seguimiento de los experimentos; se crean
-`mlflow.db` y la carpeta `mlartifacts/`, que no se versionan en Git.
+Utilizamos SQLite para almacenar los registros, ya que MLflow 3.x no admite el almacenamiento basado únicamente en archivos locales que se utilizaba en versiones anteriores.
 
-Se registra una ejecución por modelo con su mejor configuración y las
-métricas de cada corte. También se guarda una ejecución final con las
-métricas de prueba, los artefactos de `results/` y el modelo entrenado.
+Durante la ejecución se crean `mlflow.db` y la carpeta `mlartifacts/`, ambas excluidas del versionamiento mediante `.gitignore`.
 
+Se registra una ejecución por modelo con su mejor configuración y las métricas de cada corte. También se guarda una ejecución final (`FINAL_<modelo>`) con las métricas obtenidas en la prueba, los archivos generados en `results/` y el modelo entrenado.
+
+Con esto podemos consultar los experimentos y comparar sus resultados sin depender únicamente de las tablas generadas en el README.
