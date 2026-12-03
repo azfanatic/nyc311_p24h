@@ -1,4 +1,3 @@
-
 import json
 import re
 from pathlib import Path
@@ -22,10 +21,19 @@ st.set_page_config(
 BASE_DIR = Path(__file__).resolve().parent
 RESULTS_DIR = BASE_DIR / "results"
 
+# Colores de texto (se usan en CSS y en las gráficas)
+TEXT_DARK = "#1E293B"
+TEXT_MID = "#334155"
+TEXT_SOFT = "#64748B"
+GRID = "#E2E8F0"
+
 
 # ==========================================================
 # 2. IDENTIDAD VISUAL
 # ==========================================================
+# Nota: el tema claro también se fuerza en .streamlit/config.toml.
+# Este CSS es un respaldo para que el texto se lea aunque el
+# navegador o Streamlit estén en modo oscuro.
 
 st.markdown("""
 <style>
@@ -70,6 +78,19 @@ h3 {
     font-weight: 600 !important;
 }
 
+/* Texto legible en cualquier tema (párrafos, listas y notas) */
+
+[data-testid="stMarkdownContainer"] p,
+[data-testid="stMarkdownContainer"] li,
+[data-testid="stMarkdownContainer"] strong {
+    color: #334155 !important;
+}
+
+[data-testid="stCaptionContainer"],
+[data-testid="stCaptionContainer"] p {
+    color: #64748B !important;
+}
+
 /* Barra lateral */
 
 [data-testid="stSidebar"] {
@@ -82,7 +103,13 @@ h3 {
     font-size: 1.35rem;
 }
 
-/* Tarjetas de métricas */
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] li,
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] strong {
+    color: #334155 !important;
+}
+
+/* Tarjetas de métricas (van después del texto general para ganarle) */
 
 [data-testid="stMetric"] {
     background-color: #F8FAFC;
@@ -91,21 +118,24 @@ h3 {
     padding: 18px 20px;
 }
 
-[data-testid="stMetricLabel"] {
-    color: #64748B;
+[data-testid="stMetric"] [data-testid="stMetricLabel"],
+[data-testid="stMetric"] [data-testid="stMetricLabel"] p {
+    color: #64748B !important;
     font-weight: 600;
 }
 
-[data-testid="stMetricValue"] {
-    color: #2563EB;
+[data-testid="stMetric"] [data-testid="stMetricValue"],
+[data-testid="stMetric"] [data-testid="stMetricValue"] div {
+    color: #2563EB !important;
     font-weight: 700;
 }
 
 /* Selectores */
 
 .stSelectbox label,
-.stRadio label {
-    color: #334155;
+.stRadio label,
+.stCheckbox label {
+    color: #334155 !important;
     font-weight: 600;
 }
 
@@ -146,6 +176,11 @@ MODEL_COLORS = {
     "baseline_mayoritaria": "#64748B"
 }
 
+# Referencias sin información (azar y clase mayoritaria): sirven de piso,
+# pero con ellas incluidas la escala no deja ver las diferencias entre
+# los modelos competitivos.
+TRIVIAL_MODELS = ["baseline_estratificada", "baseline_mayoritaria"]
+
 
 def format_model(name):
 
@@ -170,25 +205,27 @@ MODEL_COLOR_MAP = {
     for name, color in MODEL_COLORS.items()
 }
 
+TRIVIAL_VISIBLE = [format_model(name) for name in TRIVIAL_MODELS]
+
 
 # ==========================================================
 # 4. CONFIGURACIÓN DE GRÁFICAS
 # ==========================================================
 
-def style_chart(fig, height=450):
+def style_chart(fig, height=450, grid=True):
 
     fig.update_layout(
         template="plotly_white",
         height=height,
         font=dict(
             family="Inter, sans-serif",
-            size=12,
-            color="#334155"
+            size=13,
+            color=TEXT_MID
         ),
         title_font=dict(
             family="Poppins, sans-serif",
             size=18,
-            color="#1E293B"
+            color=TEXT_DARK
         ),
         paper_bgcolor="#FFFFFF",
         plot_bgcolor="#FFFFFF",
@@ -196,32 +233,183 @@ def style_chart(fig, height=450):
             l=25,
             r=25,
             t=65,
-            b=35
+            b=40
         ),
         legend=dict(
-            bgcolor="rgba(255,255,255,0.8)",
-            bordercolor="#E2E8F0",
-            borderwidth=0
+            bgcolor="rgba(255,255,255,0.9)",
+            bordercolor=GRID,
+            borderwidth=0,
+            font=dict(color=TEXT_MID, size=13),
+            title_font=dict(color=TEXT_MID)
         ),
         hoverlabel=dict(
             bgcolor="#FFFFFF",
-            font_family="Inter"
+            font_family="Inter",
+            font_color=TEXT_DARK
         )
     )
 
-    fig.update_xaxes(
-        showgrid=True,
-        gridcolor="#E2E8F0",
-        zeroline=False
+    # Texto de ejes explícito: así no depende del tema de Streamlit
+    axis_style = dict(
+        showgrid=grid,
+        gridcolor=GRID,
+        zeroline=False,
+        tickfont=dict(color=TEXT_MID, size=12),
+        title_font=dict(color=TEXT_MID, size=13),
+        linecolor=GRID
+    )
+
+    fig.update_xaxes(**axis_style)
+    fig.update_yaxes(**axis_style)
+
+    return fig
+
+
+def show_chart(fig, height=450, grid=True):
+    """Dibuja la gráfica con el tema de Plotly (theme=None) para que
+    Streamlit no sobrescriba los colores de texto."""
+
+    st.plotly_chart(
+        style_chart(fig, height, grid),
+        use_container_width=True,
+        theme=None
+    )
+
+
+def show_df(data, **kwargs):
+
+    st.dataframe(
+        data,
+        use_container_width=True,
+        **kwargs
+    )
+
+
+def padded_range(values, min_pad=0.01, upper=1.0):
+    """Rango del eje ajustado a los datos, con un margen."""
+
+    low = float(min(values))
+    high = float(max(values))
+
+    pad = max((high - low) * 0.25, min_pad)
+
+    return [low - pad, min(high + pad, upper)]
+
+
+def dot_chart(
+    data,
+    value_col,
+    err_col=None,
+    x_range=None,
+    title="",
+    axis_title="",
+    height=450
+):
+    """Gráfica de puntos (con barras de error opcionales).
+
+    A diferencia de las barras, un eje recortado no distorsiona
+    la lectura: se compara la posición del punto, no su longitud.
+    """
+
+    data = data.sort_values(value_col, ascending=True)
+    order = data["Modelo visible"].tolist()
+
+    fig = go.Figure()
+
+    for _, row in data.iterrows():
+
+        name = row["Modelo visible"]
+        color = MODEL_COLOR_MAP.get(name, "#2563EB")
+
+        trace = dict(
+            x=[row[value_col]],
+            y=[name],
+            mode="markers+text",
+            name=name,
+            showlegend=False,
+            marker=dict(
+                size=15,
+                color=color,
+                line=dict(width=2, color="#FFFFFF")
+            ),
+            text=[f"{row[value_col]:.3f}"],
+            textposition="top center",
+            textfont=dict(color=TEXT_DARK, size=12),
+            hovertemplate="%{y}<br>%{x:.4f}<extra></extra>"
+        )
+
+        if err_col is not None:
+
+            trace["error_x"] = dict(
+                type="data",
+                array=[row[err_col]],
+                visible=True,
+                color=color,
+                thickness=2.5,
+                width=6
+            )
+
+        fig.add_trace(go.Scatter(**trace))
+
+    fig.update_layout(
+        title=title,
+        xaxis_title=axis_title,
+        showlegend=False
     )
 
     fig.update_yaxes(
-        showgrid=True,
-        gridcolor="#E2E8F0",
-        zeroline=False
+        categoryorder="array",
+        categoryarray=order
     )
 
+    if x_range is not None:
+        fig.update_xaxes(range=x_range)
+
     return fig
+
+
+def metric_range(frame, value_col, err_col=None, min_pad=0.005):
+    """Rango del eje que incluye valor ± desviación."""
+
+    values = frame[value_col]
+
+    if err_col is not None:
+
+        values = pd.concat([
+            frame[value_col] - frame[err_col],
+            frame[value_col] + frame[err_col]
+        ])
+
+    return padded_range(values, min_pad=min_pad)
+
+
+def pretty_table(frame):
+
+    columns = [
+        "Modelo visible",
+        "ROC-AUC",
+        "ROC-AUC std",
+        "f1_macro (media)",
+        "balanced_accuracy (media)",
+        "precision (media)",
+        "recall (media)",
+        "accuracy (media)"
+    ]
+
+    table = frame[columns].sort_values(
+        "ROC-AUC",
+        ascending=False
+    ).rename(columns={
+        "Modelo visible": "Modelo",
+        "ROC-AUC std": "ROC-AUC ± std",
+        "f1_macro (media)": "F1 macro",
+        "balanced_accuracy (media)": "Balanced accuracy",
+        "precision (media)": "Precision",
+        "recall (media)": "Recall",
+        "accuracy (media)": "Accuracy"
+    })
+
+    return table.round(3)
 
 
 # ==========================================================
@@ -256,6 +444,17 @@ def load_data():
         summary = json.load(file)
 
     return comparison, grid, chosen, summary
+
+
+@st.cache_data
+def load_folds():
+
+    path = RESULTS_DIR / "folds.csv"
+
+    if path.exists():
+        return pd.read_csv(path)
+
+    return None
 
 
 try:
@@ -306,6 +505,15 @@ comparison["ROC-AUC std"] = comparison[
 comparison["Modelo visible"] = comparison[
     "Modelo"
 ].apply(format_model)
+
+is_reference = comparison["Modelo"].str.startswith("baseline")
+is_trivial = comparison["Modelo"].isin(TRIVIAL_MODELS)
+
+n_references = int(is_reference.sum())
+n_models = int((~is_reference).sum())
+
+# Modelos y referencias con información real (sin azar ni mayoritaria)
+competitive = comparison[~is_trivial].copy()
 
 
 # ==========================================================
@@ -377,22 +585,18 @@ if page == "Resumen general":
 
     st.divider()
 
-    best_model = comparison.loc[
-        comparison["ROC-AUC"].idxmax()
-    ]
-
     test_metrics = chosen["metricas_prueba"]
 
     col1, col2, col3, col4 = st.columns(4)
 
     col1.metric(
         "Modelos evaluados",
-        len(comparison)
+        f"{n_models} + {n_references} ref."
     )
 
     col2.metric(
-        "Mejor ROC-AUC",
-        f'{best_model["ROC-AUC"]:.3f}'
+        "ROC-AUC en validación",
+        f'{chosen["roc_auc_validacion_media"]:.3f}'
     )
 
     col3.metric(
@@ -409,59 +613,56 @@ if page == "Resumen general":
 
     st.subheader("Rendimiento de los modelos")
 
-    chart_data = comparison.sort_values(
-        "ROC-AUC",
-        ascending=True
-    )
+    tab_full, tab_zoom = st.tabs([
+        "Vista completa",
+        "Zoom entre modelos competitivos"
+    ])
 
-    fig = px.bar(
-        chart_data,
-        x="ROC-AUC",
-        y="Modelo visible",
-        color="Modelo visible",
-        color_discrete_map=MODEL_COLOR_MAP,
-        text="ROC-AUC",
-        orientation="h",
-        title="ROC-AUC medio por modelo"
-    )
+    with tab_full:
 
-    fig.update_traces(
-        texttemplate="%{text:.3f}",
-        textposition="outside"
-    )
+        fig = dot_chart(
+            comparison,
+            "ROC-AUC",
+            err_col="ROC-AUC std",
+            x_range=[0.45, 1.0],
+            title="ROC-AUC medio por modelo (± desviación entre cortes)",
+            axis_title="ROC-AUC"
+        )
 
-    fig.update_layout(
-        showlegend=False,
-        xaxis_range=[0, 1.08]
-    )
+        show_chart(fig, 480)
 
-    st.plotly_chart(
-        style_chart(fig, 480),
-        use_container_width=True
-    )
+        st.caption(
+            "Las referencias sin información (azar y clase mayoritaria) "
+            "quedan en 0.50. Todos los demás modelos se agrupan arriba."
+        )
+
+    with tab_zoom:
+
+        fig = dot_chart(
+            competitive,
+            "ROC-AUC",
+            err_col="ROC-AUC std",
+            x_range=metric_range(
+                competitive,
+                "ROC-AUC",
+                "ROC-AUC std"
+            ),
+            title="ROC-AUC medio entre modelos competitivos (eje ampliado)",
+            axis_title="ROC-AUC"
+        )
+
+        show_chart(fig, 420)
+
+        st.caption(
+            "El eje está recortado para ver las diferencias. Las barras "
+            "muestran ± 1 desviación estándar entre los 3 cortes: cuando "
+            "se traslapan, la diferencia no es distinguible del ruido."
+        )
 
     st.subheader("Resumen comparativo")
 
-    overview = comparison[
-        [
-            "Modelo visible",
-            "ROC-AUC",
-            "f1_macro (media)",
-            "balanced_accuracy (media)",
-            "precision (media)",
-            "recall (media)",
-            "accuracy (media)"
-        ]
-    ].copy()
-
-    overview = overview.sort_values(
-        "ROC-AUC",
-        ascending=False
-    )
-
-    st.dataframe(
-        overview,
-        use_container_width=True,
+    show_df(
+        pretty_table(comparison),
         hide_index=True
     )
 
@@ -549,13 +750,14 @@ elif page == "Modelos individuales":
         x="Métrica",
         y="Valor",
         text="Valor",
-        title="Rendimiento del modelo",
+        title="Rendimiento del modelo (media de los 3 cortes)",
         color_discrete_sequence=[model_color]
     )
 
     fig.update_traces(
         texttemplate="%{text:.3f}",
-        textposition="outside"
+        textposition="outside",
+        textfont=dict(color=TEXT_DARK, size=13)
     )
 
     fig.update_layout(
@@ -563,10 +765,7 @@ elif page == "Modelos individuales":
         yaxis_range=[0, 1.12]
     )
 
-    st.plotly_chart(
-        style_chart(fig),
-        use_container_width=True
-    )
+    show_chart(fig)
 
     st.subheader("ROC-AUC por corte temporal")
 
@@ -597,18 +796,21 @@ elif page == "Modelos individuales":
     fig.update_traces(
         texttemplate="%{text:.3f}",
         textposition="top center",
+        textfont=dict(color=TEXT_DARK, size=13),
         line=dict(width=3),
         marker=dict(size=10)
     )
 
     fig.update_layout(
         showlegend=False,
-        yaxis_range=[0.45, 1]
+        yaxis_range=padded_range(cuts["ROC-AUC"], min_pad=0.02)
     )
 
-    st.plotly_chart(
-        style_chart(fig),
-        use_container_width=True
+    show_chart(fig)
+
+    st.caption(
+        "El eje vertical está ajustado al rango de los valores "
+        "para que se vean las diferencias entre cortes."
     )
 
 
@@ -643,70 +845,60 @@ elif page == "Comparación de modelos":
         list(metric_options.keys())
     )
 
+    zoom = st.checkbox(
+        "Ampliar la escala (oculta las referencias sin información)",
+        value=True
+    )
+
     metric_column = metric_options[selected_metric]
 
-    if selected_metric == "ROC-AUC":
+    error_column = (
+        "ROC-AUC std" if selected_metric == "ROC-AUC" else None
+    )
 
-        comparison_values = comparison["ROC-AUC"]
+    plot_data = comparison if not zoom else competitive
 
+    if zoom:
+        x_range = metric_range(
+            plot_data,
+            metric_column,
+            error_column
+        )
     else:
+        x_range = [0, 1.05]
 
-        comparison_values = comparison[metric_column]
-
-    chart_data = pd.DataFrame({
-        "Modelo": comparison["Modelo visible"],
-        "Valor": comparison_values
-    }).sort_values(
-        "Valor",
-        ascending=True
+    fig = dot_chart(
+        plot_data,
+        metric_column,
+        err_col=error_column,
+        x_range=x_range,
+        title=f"Comparación de {selected_metric}",
+        axis_title=selected_metric
     )
 
-    fig = px.bar(
-        chart_data,
-        x="Valor",
-        y="Modelo",
-        color="Modelo",
-        color_discrete_map=MODEL_COLOR_MAP,
-        orientation="h",
-        text="Valor",
-        title=f"Comparación de {selected_metric}"
-    )
+    show_chart(fig, 480)
 
-    fig.update_traces(
-        texttemplate="%{text:.4f}",
-        textposition="outside"
-    )
+    if zoom:
 
-    fig.update_layout(
-        showlegend=False,
-        xaxis_range=[0, 1.1]
-    )
+        st.caption(
+            "Eje ampliado: se muestran solo los modelos competitivos. "
+            "Desactiva la casilla para ver también el azar y la clase "
+            "mayoritaria."
+        )
 
-    st.plotly_chart(
-        style_chart(fig, 480),
-        use_container_width=True
-    )
+    if error_column is not None:
+
+        st.caption(
+            "Las barras de error son ± 1 desviación estándar entre "
+            "los 3 cortes."
+        )
 
     st.divider()
 
     st.subheader("Tabla comparativa")
 
-    st.dataframe(
-        comparison[
-            [
-                "Modelo visible",
-                "ROC-AUC",
-                "f1_macro (media)",
-                "balanced_accuracy (media)",
-                "precision (media)",
-                "recall (media)",
-                "accuracy (media)"
-            ]
-        ].sort_values(
-            "ROC-AUC",
-            ascending=False
-        ),
-        use_container_width=True,
+    show_df(
+        pretty_table(comparison),
         hide_index=True
     )
 
@@ -714,30 +906,52 @@ elif page == "Comparación de modelos":
 
     st.subheader("Relación entre Precision y Recall")
 
+    pr_data = plot_data
+
     fig = px.scatter(
-        comparison,
+        pr_data,
         x="precision (media)",
         y="recall (media)",
         color="Modelo visible",
         color_discrete_map=MODEL_COLOR_MAP,
-        size="f1_macro (media)",
         hover_name="Modelo visible",
         title="Precision vs Recall",
         labels={
             "precision (media)": "Precision",
-            "recall (media)": "Recall"
+            "recall (media)": "Recall",
+            "Modelo visible": "Modelo"
         }
     )
 
-    fig.update_layout(
-        xaxis_range=[0, 1],
-        yaxis_range=[0, 1]
+    fig.update_traces(
+        marker=dict(
+            size=16,
+            opacity=0.9,
+            line=dict(width=2, color="#FFFFFF")
+        )
     )
 
-    st.plotly_chart(
-        style_chart(fig, 500),
-        use_container_width=True
-    )
+    if zoom:
+
+        fig.update_layout(
+            xaxis_range=padded_range(
+                pr_data["precision (media)"],
+                min_pad=0.01
+            ),
+            yaxis_range=padded_range(
+                pr_data["recall (media)"],
+                min_pad=0.01
+            )
+        )
+
+    else:
+
+        fig.update_layout(
+            xaxis_range=[0, 1.05],
+            yaxis_range=[0, 1.05]
+        )
+
+    show_chart(fig, 500)
 
 
 # ==========================================================
@@ -756,6 +970,28 @@ elif page == "Validación temporal":
     )
 
     st.divider()
+
+    folds = load_folds()
+
+    if folds is not None:
+
+        st.subheader("Cortes temporales")
+
+        st.markdown(
+            """
+            Cada corte entrena con una ventana de 14 días, deja un día
+            de hueco (para que todas las etiquetas ya se conozcan) y
+            evalúa en los 3 días siguientes. La última fila es el bloque
+            de prueba final, que no participa en la selección.
+            """
+        )
+
+        show_df(
+            folds,
+            hide_index=True
+        )
+
+        st.divider()
 
     temporal_data = comparison[
         [
@@ -778,30 +1014,75 @@ elif page == "Validación temporal":
         "roc_auc corte 3": "Corte 3"
     })
 
-    fig = px.line(
-        temporal_data,
-        x="Corte",
-        y="ROC-AUC",
-        color="Modelo visible",
-        color_discrete_map=MODEL_COLOR_MAP,
-        markers=True,
-        title="ROC-AUC por modelo y corte temporal"
-    )
+    def temporal_chart(frame, title, y_range):
 
-    fig.update_traces(
-        line=dict(width=3),
-        marker=dict(size=9)
-    )
+        fig = px.line(
+            frame,
+            x="Corte",
+            y="ROC-AUC",
+            color="Modelo visible",
+            color_discrete_map=MODEL_COLOR_MAP,
+            markers=True,
+            title=title,
+            labels={"Modelo visible": "Modelo"}
+        )
 
-    fig.update_layout(
-        yaxis_range=[0.45, 1],
-        hovermode="x unified"
-    )
+        fig.update_traces(
+            line=dict(width=3),
+            marker=dict(size=9)
+        )
 
-    st.plotly_chart(
-        style_chart(fig, 550),
-        use_container_width=True
-    )
+        # Las referencias van punteadas para distinguirlas de los modelos
+        for trace in fig.data:
+
+            if str(trace.name).startswith("Baseline"):
+                trace.line.dash = "dash"
+
+        fig.update_layout(
+            yaxis_range=y_range,
+            hovermode="x unified"
+        )
+
+        return fig
+
+    st.subheader("ROC-AUC por corte")
+
+    tab_full, tab_zoom = st.tabs([
+        "Todos los modelos",
+        "Zoom entre modelos competitivos"
+    ])
+
+    with tab_full:
+
+        show_chart(
+            temporal_chart(
+                temporal_data,
+                "ROC-AUC por modelo y corte temporal",
+                [0.45, 1.0]
+            ),
+            520
+        )
+
+    with tab_zoom:
+
+        zoom_data = temporal_data[
+            ~temporal_data["Modelo visible"].isin(TRIVIAL_VISIBLE)
+        ]
+
+        show_chart(
+            temporal_chart(
+                zoom_data,
+                "ROC-AUC entre modelos competitivos (eje ampliado)",
+                padded_range(zoom_data["ROC-AUC"], min_pad=0.005)
+            ),
+            520
+        )
+
+        st.caption(
+            "Eje ampliado. Las líneas punteadas son referencias. "
+            "El corte 2 evalúa del 19 al 21 de enero, e incluye el "
+            "feriado del 20 de enero."
+        )
 
     st.divider()
 
@@ -811,12 +1092,11 @@ elif page == "Validación temporal":
         index="Modelo visible",
         columns="Corte",
         values="ROC-AUC"
-    )
+    ).round(3)
 
-    st.dataframe(
-        temporal_table,
-        use_container_width=True
-    )
+    temporal_table.index.name = "Modelo"
+
+    show_df(temporal_table)
 
     st.divider()
 
@@ -829,9 +1109,8 @@ elif page == "Validación temporal":
         """
     )
 
-    st.dataframe(
+    show_df(
         grid,
-        use_container_width=True,
         hide_index=True
     )
 
@@ -896,57 +1175,59 @@ elif page == "Modelo final":
     tn, fp = matrix[0]
     fn, tp = matrix[1]
 
+    slow = "≥ 24 h (cierre lento)"
+    fast = "< 24 h (cierre rápido)"
+
     fig = go.Figure(
         data=go.Heatmap(
             z=matrix,
-            x=[
-                "Predicción negativa",
-                "Predicción positiva"
-            ],
-            y=[
-                "Clase real negativa",
-                "Clase real positiva"
-            ],
+            x=[f"Predicho {slow}", f"Predicho {fast}"],
+            y=[f"Real {slow}", f"Real {fast}"],
             text=[
                 [f"TN: {tn:,}", f"FP: {fp:,}"],
                 [f"FN: {fn:,}", f"TP: {tp:,}"]
             ],
             texttemplate="%{text}",
             textfont=dict(
-                size=17,
-                family="Inter"
+                size=19,
+                family="Inter",
+                color="#0F172A"
             ),
+            # Colores claros para que el texto oscuro se lea en todas las celdas
             colorscale=[
                 [0, "#EFF6FF"],
-                [0.5, "#93C5FD"],
-                [1, "#2563EB"]
+                [1, "#60A5FA"]
             ],
-            showscale=True,
+            showscale=False,
             hovertemplate=(
-                "Valor: %{z}<extra></extra>"
+                "%{y}<br>%{x}<br>Solicitudes: %{z:,}<extra></extra>"
             )
         )
     )
 
     fig.update_layout(
         title="Matriz de confusión - Conjunto de prueba",
-        xaxis_title="Predicción",
-        yaxis_title="Valor real"
+        xaxis_title="Predicción del modelo",
+        yaxis_title="Clase real"
     )
 
-    st.plotly_chart(
-        style_chart(fig, 500),
-        use_container_width=True
-    )
+    # Plotly dibuja la primera fila abajo; se invierte para que
+    # los verdaderos negativos queden arriba a la izquierda.
+    fig.update_yaxes(autorange="reversed")
+
+    show_chart(fig, 500, grid=False)
 
     st.markdown(
         f"""
-        **Interpretación de la matriz de confusión**
+        **Cómo leer la matriz** (la clase positiva es
+        "se cierra en menos de 24 horas")
 
-        - Verdaderos negativos (TN): {tn:,}
-        - Falsos positivos (FP): {fp:,}
-        - Falsos negativos (FN): {fn:,}
-        - Verdaderos positivos (TP): {tp:,}
+        - **TN ({tn:,}):** predijo cierre lento y fue lento.
+        - **FP ({fp:,}):** predijo cierre rápido, pero tardó 24 horas o más.
+          Es la promesa incumplida, el error que consideramos más costoso.
+        - **FN ({fn:,}):** predijo cierre lento, pero se cerró antes de
+          24 horas. Es una falsa alarma.
+        - **TP ({tp:,}):** predijo cierre rápido y fue rápido.
         """
     )
 
